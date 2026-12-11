@@ -44,7 +44,7 @@ const pwaConfig = withPWA({
     },
      // Cache API calls
     {
-      urlPattern: /^https?.*/,
+      urlPattern: /^https:\/\/bible-lamp\.ddns\.net\/api\/.*/,
       handler: 'NetworkFirst',
       options: {
         cacheName: 'api-cache',
@@ -67,12 +67,6 @@ const pwaConfig = withPWA({
 
 const nextConfig: NextConfig = {
   /* config options here */
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   images: {
     remotePatterns: [
       {

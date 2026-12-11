@@ -9,11 +9,14 @@ export interface BibleVersion {
 
 export async function getBibleVersions(forceRefresh = false): Promise<BibleVersion[]> {
     const cacheKey = 'bible-versions-cache';
-    if (!forceRefresh) {
+    if (!forceRefresh && typeof window !== 'undefined') {
         try {
             const cachedData = localStorage.getItem(cacheKey);
             if (cachedData) {
-                return JSON.parse(cachedData);
+                const parsed = JSON.parse(cachedData);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    return parsed;
+                }
             }
         } catch (error) {
             console.error("Error reading versions from cache:", error);
@@ -27,10 +30,12 @@ export async function getBibleVersions(forceRefresh = false): Promise<BibleVersi
             return [];
         }
         const versions = await response.json();
-        try {
-            localStorage.setItem(cacheKey, JSON.stringify(versions));
-        } catch (error) {
-            console.error("Error saving versions to cache:", error);
+        if (typeof window !== 'undefined') {
+          try {
+              localStorage.setItem(cacheKey, JSON.stringify(versions));
+          } catch (error) {
+              console.error("Error saving versions to cache:", error);
+          }
         }
         return versions;
     } catch (error) {
@@ -49,11 +54,14 @@ export interface Book {
 
 export async function getBibleBooks(forceRefresh = false): Promise<Book[]> {
     const cacheKey = 'bible-books-cache';
-    if (!forceRefresh) {
+    if (!forceRefresh && typeof window !== 'undefined') {
         try {
             const cachedData = localStorage.getItem(cacheKey);
             if (cachedData) {
-                return JSON.parse(cachedData);
+                const parsed = JSON.parse(cachedData);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    return parsed;
+                }
             }
         } catch (error) {
             console.error("Error reading books from cache:", error);
@@ -67,10 +75,12 @@ export async function getBibleBooks(forceRefresh = false): Promise<Book[]> {
             return [];
         }
         const books = await response.json();
-        try {
-            localStorage.setItem(cacheKey, JSON.stringify(books));
-        } catch (error) {
-            console.error("Error saving books to cache:", error);
+        if (typeof window !== 'undefined') {
+          try {
+              localStorage.setItem(cacheKey, JSON.stringify(books));
+          } catch (error) {
+              console.error("Error saving books to cache:", error);
+          }
         }
         return books;
     } catch (error) {

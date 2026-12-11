@@ -48,6 +48,7 @@ export default function Home() {
   const isMobile = useIsMobile();
   
   const chapterViewerRef = useRef<HTMLDivElement>(null);
+  const pendingHighlightScrollRef = useRef<{ chapter: number; verse: number } | null>(null);
   const [comparisonVersions, setComparisonVersions] = useState<string[]>([]);
 
   const [highlightedVerses, setHighlightedVerses] = useState<HighlightedVerse[]>([]);
@@ -85,13 +86,23 @@ export default function Home() {
     const storedComparisonVersions = localStorage.getItem('bible-comparison-versions');
 
     if (storedComparisonVersions) {
-      setComparisonVersions(JSON.parse(storedComparisonVersions));
+      try {
+        const parsed = JSON.parse(storedComparisonVersions);
+        if (Array.isArray(parsed)) {
+          setComparisonVersions(parsed);
+        }
+      } catch (error) {
+        console.error("Invalid comparison versions in localStorage:", error);
+        localStorage.removeItem('bible-comparison-versions');
+      }
     }
     
     if (storedTextSize) {
-      const size = parseFloat(storedTextSize)
-      setTextSize(size)
-      document.documentElement.style.setProperty('--text-size', size.toString())
+      const size = parseFloat(storedTextSize);
+      if (!isNaN(size) && size > 0) {
+        setTextSize(size);
+        document.documentElement.style.setProperty('--text-size', size.toString());
+      }
     }
 
   }, []);
@@ -103,18 +114,18 @@ export default function Home() {
 
         if (storedBookName && storedChapter) {
             const foundBook = books.find(b => b.name === storedBookName);
-            if (foundBook) {
+            const chapterNum = parseInt(storedChapter, 10);
+            if (foundBook && !isNaN(chapterNum) && chapterNum >= 1 && chapterNum <= foundBook.chapters) {
                 setBook(foundBook);
-                const chapterNum = parseInt(storedChapter, 10);
                 setChapter(chapterNum);
-                if (isMobile) {
+                if (window.innerWidth < 1024) {
                     setMobileView('reading');
                 }
             }
         }
         setIsStateRestored(true);
     }
-  }, [books, isMobile, isClient, isStateRestored]);
+  }, [books, isClient, isStateRestored]);
   
   // Effect to save settings to localStorage
   useEffect(() => {
@@ -135,6 +146,9 @@ export default function Home() {
   useEffect(() => {
     if (!book || chapter === null || !version) return;
 
+    const controller = new AbortController();
+    let isCancelled = false;
+
     const fetchChapterContent = async () => {
       setIsLoading(true);
       setChapterContent([]);
@@ -142,9 +156,11 @@ export default function Home() {
       if (chapterViewerRef.current) {
         chapterViewerRef.current.scrollTop = 0;
       }
+      document.documentElement.style.setProperty('--scroll-progress', '0%');
       
       try {
         const dbContent = await getChapterFromDb(version, book, chapter);
+        if (isCancelled) return;
         if (dbContent) {
           setChapterContent(dbContent);
           return;
@@ -152,22 +168,26 @@ export default function Home() {
 
         const bookName = book.name.toLowerCase().replace(/ /g, '');
         const apiVersion = version;
-        const response = await fetch(`${API_BASE_URL}/api/bible/${bookName}/${chapter}?version=${apiVersion}`);
+        const response = await fetch(`${API_BASE_URL}/api/bible/${bookName}/${chapter}?version=${apiVersion}`, {
+          signal: controller.signal,
+        });
         
         if (!response.ok) {
           throw new Error('Network response was not ok');
         }
         
         const data = await response.json();
+        if (isCancelled) return;
         const content = data.chapter?.[0]?.data || [];
         setChapterContent(content);
 
         const versionIsMarkedForDownload = await isVersionDownloaded(version);
-        if (versionIsMarkedForDownload) {
+        if (!isCancelled && versionIsMarkedForDownload) {
           await saveChapterToDb(version, book, chapter, content);
         }
 
       } catch (error) {
+          if (isCancelled || (error as Error).name === 'AbortError') return;
           console.error("Failed to fetch chapter content:", error);
           toast({
             variant: "destructive",
@@ -176,11 +196,18 @@ export default function Home() {
           });
           setChapterContent([]);
       } finally {
-          setIsLoading(false);
+          if (!isCancelled) {
+            setIsLoading(false);
+          }
       }
     };
     
     fetchChapterContent();
+
+    return () => {
+      isCancelled = true;
+      controller.abort();
+    };
     
   }, [book, chapter, version, toast]);
 
@@ -310,29 +337,40 @@ export default function Home() {
   const handleNavigateToHighlight = (highlight: HighlightedVerse) => {
     const targetBook = books.find(b => b.name === highlight.book);
     if (targetBook) {
+        pendingHighlightScrollRef.current = { chapter: highlight.chapter, verse: highlight.verse };
+        setVersion(highlight.version);
         setBook(targetBook);
         setChapter(highlight.chapter);
         setHighlightsOpen(false);
-        if(isMobile) {
+        if (isMobile) {
             setMobileView('reading');
         }
-        
-        setTimeout(() => {
-            const verseElement = document.getElementById(`verse-${highlight.chapter}-${highlight.verse}`);
-            if (verseElement && chapterViewerRef.current) {
-                chapterViewerRef.current.scrollTo({ 
-                    top: verseElement.offsetTop - chapterViewerRef.current.offsetTop, 
-                    behavior: 'smooth' 
-                });
-            }
-        }, 500); // Delay to allow chapter to render
     }
   };
+
+  useEffect(() => {
+    if (!isLoading && chapterContent.length > 0 && pendingHighlightScrollRef.current) {
+      const target = pendingHighlightScrollRef.current;
+      if (chapter === target.chapter) {
+        pendingHighlightScrollRef.current = null;
+        requestAnimationFrame(() => {
+          const verseElement = document.getElementById(`verse-${target.chapter}-${target.verse}`);
+          if (verseElement && chapterViewerRef.current) {
+            chapterViewerRef.current.scrollTo({
+              top: verseElement.offsetTop - chapterViewerRef.current.offsetTop,
+              behavior: 'smooth',
+            });
+          }
+        });
+      }
+    }
+  }, [isLoading, chapterContent, chapter]);
 
   const handleDataRefresh = async () => {
     toast({ title: "Actualizando datos...", description: "Por favor, espera un momento." });
     try {
-        localStorage.clear();
+        localStorage.removeItem('bible-versions-cache');
+        localStorage.removeItem('bible-books-cache');
         window.location.reload();
     } catch (error) {
         console.error("Failed to refresh data:", error);
@@ -403,7 +441,16 @@ export default function Home() {
             "w-full lg:w-2/3 xl:w-3/4 flex-grow flex flex-col h-full",
             { 'hidden': showMobileSelectionView, 'block': !showMobileSelectionView }
           )}>
-            <div className="w-full h-full overflow-y-auto" ref={chapterViewerRef}>
+            <div
+              className="w-full h-full overflow-y-auto"
+              ref={chapterViewerRef}
+              onScroll={(e) => {
+                const target = e.currentTarget;
+                const maxScroll = target.scrollHeight - target.clientHeight;
+                const progress = maxScroll > 0 ? Math.min(100, Math.max(0, (target.scrollTop / maxScroll) * 100)) : 0;
+                document.documentElement.style.setProperty('--scroll-progress', `${progress.toFixed(1)}%`);
+              }}
+            >
               {showReadingView ? (
                 <ChapterViewer
                   book={book}

@@ -11,7 +11,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from 
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ScrollArea } from '../ui/scroll-area'
 
-interface VersionSelectorProps {
+export interface VersionSelectorProps {
   versions: BibleVersion[];
   selectedVersion: string;
   onVersionChange: (version: string) => void;

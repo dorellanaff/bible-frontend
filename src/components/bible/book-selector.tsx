@@ -41,7 +41,7 @@ function BookList({
         return (
           <div key={book.name} className="flex items-center gap-1">
             <Button
-              ref={el => bookRefs.current[index] = el}
+              ref={el => { bookRefs.current[index] = el; }}
               variant={selectedBook?.name === book.name ? 'default' : 'secondary'}
               onClick={() => onBookSelect(book)}
               className="font-headline justify-start text-base py-3 h-auto flex-grow"
@@ -79,10 +79,7 @@ export function BookSelector({ oldTestamentBooks, newTestamentBooks, selectedBoo
   const ntScrollRef = React.useRef<HTMLDivElement>(null);
 
   const atBookRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
-  atBookRefs.current = oldTestamentBooks.map((_, i) => atBookRefs.current[i] ?? React.createRef<HTMLButtonElement>() as any);
-  
   const ntBookRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
-  ntBookRefs.current = newTestamentBooks.map((_, i) => ntBookRefs.current[i] ?? React.createRef<HTMLButtonElement>() as any);
 
 
   const [touchStart, setTouchStart] = React.useState<{ x: number, y: number } | null>(null);
@@ -117,7 +114,8 @@ export function BookSelector({ oldTestamentBooks, newTestamentBooks, selectedBoo
         }
       }
       // Delay scrolling to allow tab content to render
-      setTimeout(scrollToBook, 100);
+      const timer = setTimeout(scrollToBook, 100);
+      return () => clearTimeout(timer);
     }
   }, [selectedBook, activeTab, oldTestamentBooks, newTestamentBooks]);
 

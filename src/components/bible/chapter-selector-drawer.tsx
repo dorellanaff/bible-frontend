@@ -21,12 +21,10 @@ interface ChapterSelectorDrawerProps {
 export function ChapterSelectorDrawer({ book, isOpen, onOpenChange, onChapterSelect, selectedChapter, onGoBack }: ChapterSelectorDrawerProps) {
   const chapters = Array.from({ length: book.chapters }, (_, i) => i + 1);
   const chapterRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
-  chapterRefs.current = chapters.map((_, i) => chapterRefs.current[i] ?? React.createRef<HTMLButtonElement>() as any);
-
 
   React.useEffect(() => {
     if (isOpen && selectedChapter) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         const chapterElement = chapterRefs.current[selectedChapter - 1];
         if (chapterElement) {
           chapterElement.scrollIntoView({
@@ -35,6 +33,7 @@ export function ChapterSelectorDrawer({ book, isOpen, onOpenChange, onChapterSel
           });
         }
       }, 100); // Small delay to ensure the drawer is fully rendered
+      return () => clearTimeout(timer);
     }
   }, [isOpen, selectedChapter]);
 
@@ -62,7 +61,7 @@ export function ChapterSelectorDrawer({ book, isOpen, onOpenChange, onChapterSel
               {chapters.map((chapter, index) => (
                 <Button
                   key={chapter}
-                  ref={el => chapterRefs.current[index] = el}
+                  ref={el => { chapterRefs.current[index] = el; }}
                   variant={selectedChapter === chapter ? 'default' : 'secondary'}
                   onClick={() => onChapterSelect(chapter)}
                   className="w-full justify-start text-lg py-3 h-auto font-headline"

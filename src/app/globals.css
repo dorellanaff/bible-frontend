@@ -8,15 +8,68 @@
   initial-value: 0%;
 }
 
-@scroll-timeline page-scroll-timeline {
-  source: auto;
-  orientation: 'block';
-}
-
 body {
   font-family: 'Roboto', sans-serif;
-  animation: scroll-progress-animation linear;
-  animation-timeline: page-scroll-timeline;
+}
+
+@keyframes turn-page-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes turn-page-out-reverse {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes turn-page-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes turn-page-in-reverse {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-turn-page-out {
+  animation: turn-page-out 0.25s ease-out forwards;
+}
+
+.animate-turn-page-out-reverse {
+  animation: turn-page-out-reverse 0.25s ease-out forwards;
+}
+
+.animate-turn-page-in {
+  animation: turn-page-in 0.25s ease-out forwards;
+}
+
+.animate-turn-page-in-reverse {
+  animation: turn-page-in-reverse 0.25s ease-out forwards;
 }
 
 @layer base {

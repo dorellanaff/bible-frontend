@@ -83,17 +83,27 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
 
 
   React.useEffect(() => {
+    let cancelled = false;
     const fetchHighlights = async () => {
-        if (!content || content.length === 0) return;
-        const newMap: Record<string, HighlightedVerse | undefined> = {};
-        for (const verseData of content) {
-            if(verseData.type !== 'verse') continue;
-            const highlight = await getHighlightForVerse(version, book.name, chapter, verseData.number);
-            newMap[`${chapter}-${verseData.number}`] = highlight;
+        if (!content || content.length === 0) {
+          setHighlightedVersesMap({});
+          return;
         }
+        const verseEntries = content.filter(v => v.type === 'verse');
+        const highlights = await Promise.all(
+          verseEntries.map(v => getHighlightForVerse(version, book.name, chapter, v.number))
+        );
+        if (cancelled) return;
+        const newMap: Record<string, HighlightedVerse | undefined> = {};
+        verseEntries.forEach((v, idx) => {
+          newMap[`${chapter}-${v.number}`] = highlights[idx];
+        });
         setHighlightedVersesMap(newMap);
     };
     fetchHighlights();
+    return () => {
+      cancelled = true;
+    };
   }, [content, version, book.name, chapter, getHighlightForVerse]);
 
   // Reset verse selection when chapter changes

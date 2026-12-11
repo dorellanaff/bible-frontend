@@ -1,7 +1,7 @@
 
 "use client"
 
-import { type BibleVersion, type Book } from '@/lib/bible-data'
+import { type BibleVersion, type Book, type VerseData } from '@/lib/bible-data'
 import { getChapterFromDb } from '@/lib/db';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -60,6 +60,9 @@ export function VerseComparisonDialog({ isOpen, onOpenChange, verseInfo, version
         return;
     }
 
+    let cancelled = false;
+    const controller = new AbortController();
+
     versions.forEach(async (version) => {
       if (version.abbreviation === currentVersion) return;
 
@@ -72,13 +75,15 @@ export function VerseComparisonDialog({ isOpen, onOpenChange, verseInfo, version
         } else {
             const bookName = bookObject.name.toLowerCase().replace(/ /g, '');
             const apiVersion = version.abbreviation;
-            const response = await fetch(`${API_BASE_URL}/api/bible/${bookName}/${chapter}?version=${apiVersion}`);
+            const response = await fetch(`${API_BASE_URL}/api/bible/${bookName}/${chapter}?version=${apiVersion}`, {
+              signal: controller.signal,
+            });
             
             if (response.ok) {
               const data = await response.json();
               const verses = data.chapter?.[0]?.data;
-              if (verses) {
-                const verseDataFromApi = verses.find((v: any) => v.number === verse && v.type === 'verse');
+              if (Array.isArray(verses)) {
+                const verseDataFromApi = verses.find((v: VerseData) => v.number === verse && v.type === 'verse');
                 verseText = verseDataFromApi?.text || "No encontrado en API.";
               } else {
                  verseText = "Estructura de API inesperada.";
@@ -88,16 +93,23 @@ export function VerseComparisonDialog({ isOpen, onOpenChange, verseInfo, version
             }
         }
       } catch (e) {
+          if ((e as Error).name === 'AbortError') return;
           console.error(`Error fetching verse for ${version.abbreviation}:`, e);
           verseText = "Error al obtener el versículo.";
       }
 
+      if (cancelled) return;
       setComparisons(prev => 
         prev.map(c => 
           c.version === version.abbreviation ? { ...c, text: verseText, loading: false } : c
         )
       );
     });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [isOpen, book, chapter, verse, versions, currentVersion, text, books]);
 
   return (
