@@ -44,7 +44,7 @@ const pwaConfig = withPWA({
     },
      // Cache API calls
     {
-      urlPattern: /^https:\/\/bible-lamp\.ddns\.net\/api\/.*/,
+      urlPattern: /^https:\/\/bible-backend-m9wx\.onrender\.com\/api\/.*/,
       handler: 'NetworkFirst',
       options: {
         cacheName: 'api-cache',

@@ -4,7 +4,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { ChevronsUpDown } from 'lucide-react'
-import { VersionSelector } from './version-selector'
+import { VersionSelector, type VersionSelectorProps } from './version-selector'
 import { Button } from '../ui/button'
 import { cn, toTitleCase } from '@/lib/utils'
 import type { BibleVersion, Book } from '@/lib/bible-data'
