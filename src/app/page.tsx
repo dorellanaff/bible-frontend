@@ -31,6 +31,8 @@ export default function Home() {
   const [book, setBook] = useState<Book | null>(null)
   const [chapter, setChapter] = useState<number | null>(null)
   const [textSize, setTextSize] = useState(1)
+  const [mobileFeedMode, setMobileFeedMode] = useState(false)
+  const [activeVerse, setActiveVerse] = useState(1)
   
   const [selectedVerse, setSelectedVerse] = useState<SelectedVerse | null>(null);
   const [isCompareOpen, setCompareOpen] = useState(false);
@@ -86,6 +88,9 @@ export default function Home() {
     // Load saved settings from localStorage
     const storedTextSize = localStorage.getItem('bible-text-size');
     const storedComparisonVersions = localStorage.getItem('bible-comparison-versions');
+    const storedMobileFeedMode = localStorage.getItem('bible-mobile-feed-mode');
+
+    setMobileFeedMode(storedMobileFeedMode === 'true');
 
     if (storedComparisonVersions) {
       try {
@@ -218,6 +223,14 @@ export default function Home() {
     setTextSize(newSize)
     localStorage.setItem('bible-text-size', newSize.toString())
     document.documentElement.style.setProperty('--text-size', newSize.toString())
+  }
+
+  const handleMobileFeedModeChange = (enabled: boolean) => {
+    setMobileFeedMode(enabled)
+    localStorage.setItem('bible-mobile-feed-mode', enabled.toString())
+    if (!enabled) {
+      setActiveVerse(1)
+    }
   }
 
   const handleBookSelect = (selectedBook: Book | null) => {
@@ -422,6 +435,8 @@ export default function Home() {
         onToggleComparisonVersion={handleToggleComparisonVersion}
         onDataRefresh={handleDataRefresh}
         onInfo={handleOpenInfo}
+        mobileFeedMode={mobileFeedMode}
+        onMobileFeedModeChange={handleMobileFeedModeChange}
       />
       <main className="flex-1 flex overflow-hidden">
         <div className="flex flex-col lg:flex-row gap-8 w-full h-full p-0 sm:p-6 lg:p-8">
@@ -444,7 +459,10 @@ export default function Home() {
             { 'hidden': showMobileSelectionView, 'block': !showMobileSelectionView }
           )}>
             <div
-              className="w-full h-full overflow-y-auto"
+              className={cn(
+                "w-full h-full overflow-y-auto",
+                isMobile && mobileFeedMode && "snap-y snap-mandatory scroll-smooth"
+              )}
               ref={chapterViewerRef}
               onScroll={(e) => {
                 const target = e.currentTarget;
@@ -467,6 +485,9 @@ export default function Home() {
                   onNextChapter={handleNextChapter}
                   onPreviousChapter={handlePreviousChapter}
                   isMobile={isMobile}
+                  mobileFeedMode={mobileFeedMode}
+                  scrollContainerRef={chapterViewerRef}
+                  onActiveVerseChange={setActiveVerse}
                 />
               ) : (
                   <Card className="card-material flex items-center justify-center h-full">
@@ -480,6 +501,31 @@ export default function Home() {
           </section>
         </div>
       </main>
+
+      {isMobile && showReadingView && mobileFeedMode && (
+        <aside
+          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-2 z-30 flex w-11 flex-col items-center gap-2 rounded-full border bg-card/95 py-2 backdrop-blur"
+          aria-label="Progreso del capítulo"
+        >
+          <span className="text-[10px] font-bold tabular-nums text-muted-foreground">
+            {activeVerse}
+          </span>
+          <div className="h-28 w-1 overflow-hidden rounded-full bg-muted">
+            <div
+              className="w-full rounded-full bg-primary transition-[height] duration-300"
+              style={{
+                height: `${chapterContent.filter((verse) => verse.type === 'verse').length > 0
+                  ? ((chapterContent.filter((verse) => verse.type === 'verse').findIndex((verse) => verse.type === 'verse' && verse.number === activeVerse) + 1)
+                    / chapterContent.filter((verse) => verse.type === 'verse').length) * 100
+                  : 0}%`,
+              }}
+            />
+          </div>
+          <span className="text-[10px] font-bold tabular-nums text-muted-foreground">
+            {chapterContent.filter((verse) => verse.type === 'verse').length}
+          </span>
+        </aside>
+      )}
 
       {isMobile && showReadingView && (
         <nav

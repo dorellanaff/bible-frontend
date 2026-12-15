@@ -29,6 +29,9 @@ interface ChapterViewerProps {
   onNextChapter: () => void;
   onPreviousChapter: () => void;
   isMobile: boolean;
+  mobileFeedMode: boolean;
+  scrollContainerRef: React.RefObject<HTMLDivElement>;
+  onActiveVerseChange: (verse: number) => void;
 }
 
 const HIGHLIGHT_COLORS = [
@@ -52,6 +55,9 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
     onNextChapter, 
     onPreviousChapter,
     isMobile,
+    mobileFeedMode,
+    scrollContainerRef,
+    onActiveVerseChange,
 }, ref) => {
   const { toast } = useToast()
   
@@ -111,7 +117,38 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
   // Reset verse selection when chapter changes
   React.useEffect(() => {
     setSelectedVerseNumbers(new Set());
+    onActiveVerseChange(1);
   }, [book, chapter, version]);
+
+  React.useEffect(() => {
+    if (!isMobile || !mobileFeedMode) return;
+
+    const verseElements = Array.from(
+      contentRef.current?.querySelectorAll<HTMLElement>('[data-feed-verse]') ?? []
+    );
+    if (verseElements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+
+        if (visible) {
+          const verse = Number((visible.target as HTMLElement).dataset.feedVerse);
+          if (Number.isFinite(verse)) onActiveVerseChange(verse);
+        }
+      },
+      {
+        root: scrollContainerRef.current,
+        threshold: [0.35, 0.55, 0.75],
+        rootMargin: '-12% 0px -12% 0px',
+      }
+    );
+
+    verseElements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [content, isMobile, mobileFeedMode, onActiveVerseChange, scrollContainerRef]);
 
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -343,7 +380,16 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
     const referenceLetter = referenceLetterMap[verseData.number];
 
     return (
-       <p key={key} className={cn("leading-relaxed", highlightClass)} id={`verse-${chapter}-${verseData.number}`}>
+       <p
+        key={key}
+        className={cn(
+          "leading-relaxed",
+          highlightClass,
+          isMobile && mobileFeedMode && "bible-feed-verse flex min-h-[70dvh] items-center snap-start scroll-mt-16 px-1 py-12"
+        )}
+        id={`verse-${chapter}-${verseData.number}`}
+        data-feed-verse={isMobile && mobileFeedMode ? verseData.number : undefined}
+       >
         {isMobile ? (
           <span
             className={cn(

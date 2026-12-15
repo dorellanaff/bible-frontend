@@ -15,15 +15,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Slider } from "@/components/ui/slider"
+import { Switch } from "@/components/ui/switch"
 
 interface SettingsMenuProps {
   textSize: number;
   onTextSizeChange: (size: number) => void;
   onDataRefresh: () => void;
   onInfo: () => void;
+  mobileFeedMode: boolean;
+  onMobileFeedModeChange: (enabled: boolean) => void;
 }
 
-export function SettingsMenu({ textSize, onTextSizeChange, onDataRefresh, onInfo }: SettingsMenuProps) {
+export function SettingsMenu({ textSize, onTextSizeChange, onDataRefresh, onInfo, mobileFeedMode, onMobileFeedModeChange }: SettingsMenuProps) {
   const { setTheme } = useTheme()
 
   const handleSliderChange = (values: number[]) => {
@@ -60,6 +63,18 @@ export function SettingsMenu({ textSize, onTextSizeChange, onDataRefresh, onInfo
                 />
                 <Plus className="h-4 w-4" />
             </div>
+        </div>
+        <DropdownMenuSeparator />
+        <div className="flex items-center justify-between gap-3 px-2 py-2">
+            <div>
+              <div className="text-sm font-medium">Lectura estilo feed</div>
+              <div className="text-xs text-muted-foreground">Avanza verse por verse</div>
+            </div>
+            <Switch
+              checked={mobileFeedMode}
+              onCheckedChange={onMobileFeedModeChange}
+              aria-label="Activar lectura estilo feed"
+            />
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Tema de la aplicación</DropdownMenuLabel>

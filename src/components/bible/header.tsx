@@ -24,6 +24,8 @@ interface AppHeaderProps extends Omit<VersionSelectorProps, 'selectedVersion' | 
   onVersionChange: (version: string) => void;
   onDataRefresh: () => void;
   onInfo: () => void;
+  mobileFeedMode: boolean;
+  onMobileFeedModeChange: (enabled: boolean) => void;
 }
 
 export function AppHeader({ 
@@ -35,6 +37,8 @@ export function AppHeader({
   onChapterSelect,
   onDataRefresh,
   onInfo,
+  mobileFeedMode,
+  onMobileFeedModeChange,
   ...versionProps 
 }: AppHeaderProps) {
   const isMobile = useIsMobile();
@@ -77,7 +81,14 @@ export function AppHeader({
           </div>
 
           <div className="flex-shrink-0 flex justify-end items-center gap-2">
-            <SettingsMenu textSize={textSize} onTextSizeChange={onTextSizeChange} onDataRefresh={onDataRefresh} onInfo={onInfo} />
+            <SettingsMenu
+              textSize={textSize}
+              onTextSizeChange={onTextSizeChange}
+              onDataRefresh={onDataRefresh}
+              onInfo={onInfo}
+              mobileFeedMode={mobileFeedMode}
+              onMobileFeedModeChange={onMobileFeedModeChange}
+            />
           </div>
         </div>
       </div>
