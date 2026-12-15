@@ -64,6 +64,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
   const [animationClass, setAnimationClass] = React.useState('');
   const contentRef = React.useRef<HTMLDivElement>(null);
   const [highlightedVersesMap, setHighlightedVersesMap] = React.useState<Record<string, HighlightedVerse | undefined>>({});
+  const [activeFeedVerse, setActiveFeedVerse] = React.useState(1);
 
   const [openMenuVerse, setOpenMenuVerse] = React.useState<number | null>(null);
   const [isHighlightMenuOpen, setIsHighlightMenuOpen] = React.useState(false);
@@ -117,6 +118,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
   // Reset verse selection when chapter changes
   React.useEffect(() => {
     setSelectedVerseNumbers(new Set());
+    setActiveFeedVerse(1);
     onActiveVerseChange(1);
   }, [book, chapter, version]);
 
@@ -136,7 +138,10 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
 
         if (visible) {
           const verse = Number((visible.target as HTMLElement).dataset.feedVerse);
-          if (Number.isFinite(verse)) onActiveVerseChange(verse);
+          if (Number.isFinite(verse)) {
+            setActiveFeedVerse(verse);
+            onActiveVerseChange(verse);
+          }
         }
       },
       {
@@ -170,12 +175,37 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
   };
 
   const handleTouchEnd = () => {
-    if (!touchStartPos.current || !touchEndPos.current) return;
+    if (!touchStartPos.current || !touchEndPos.current) {
+      touchStartPos.current = null;
+      touchEndPos.current = null;
+      return;
+    }
 
     const xDist = touchStartPos.current.x - touchEndPos.current.x;
     const yDist = touchStartPos.current.y - touchEndPos.current.y;
 
-    if (Math.abs(xDist) > Math.abs(yDist) && Math.abs(xDist) > MIN_SWIPE_DISTANCE) {
+    if (
+      isMobile &&
+      mobileFeedMode &&
+      Math.abs(yDist) > Math.abs(xDist) &&
+      Math.abs(yDist) > MIN_SWIPE_DISTANCE
+    ) {
+      const verseElements = Array.from(
+        contentRef.current?.querySelectorAll<HTMLElement>('[data-feed-verse]') ?? []
+      );
+      const currentIndex = verseElements.findIndex(
+        (element) => Number(element.dataset.feedVerse) === activeFeedVerse
+      );
+      const nextIndex = currentIndex + (yDist > 0 ? 1 : -1);
+      const nextVerse = verseElements[nextIndex];
+
+      if (nextVerse) {
+        const verse = Number(nextVerse.dataset.feedVerse);
+        setActiveFeedVerse(verse);
+        onActiveVerseChange(verse);
+        nextVerse.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    } else if (Math.abs(xDist) > Math.abs(yDist) && Math.abs(xDist) > MIN_SWIPE_DISTANCE) {
       if (xDist > 0) { // Swipe Left
         if (chapter < book.chapters) {
           setAnimationClass('animate-turn-page-out');

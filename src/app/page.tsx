@@ -461,7 +461,7 @@ export default function Home() {
             <div
               className={cn(
                 "w-full h-full overflow-y-auto",
-                isMobile && mobileFeedMode && "snap-y snap-mandatory scroll-smooth"
+                isMobile && mobileFeedMode && "snap-y snap-mandatory scroll-smooth touch-pan-x"
               )}
               ref={chapterViewerRef}
               onScroll={(e) => {
