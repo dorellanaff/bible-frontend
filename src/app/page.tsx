@@ -19,6 +19,8 @@ import { LoadingAnimation } from '@/components/bible/loading-animation';
 import { HighlightedVersesDialog } from '@/components/bible/highlighted-verses-dialog';
 import { InfoDialog } from '@/components/bible/info-dialog';
 import { API_BASE_URL } from '@/lib/api';
+import { ChevronLeft, ChevronRight, Library } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 type SelectedVerse = { book: string; chapter: number; verse: number; text: string; version: string; references?: { source: string; target: string }[] };
 
@@ -422,7 +424,7 @@ export default function Home() {
         onInfo={handleOpenInfo}
       />
       <main className="flex-1 flex overflow-hidden">
-        <div className="flex flex-col lg:flex-row gap-8 w-full h-full p-4 sm:p-6 lg:p-8">
+        <div className="flex flex-col lg:flex-row gap-8 w-full h-full p-0 sm:p-6 lg:p-8">
           <aside className={cn(
             "w-full lg:w-1/3 xl:w-1/4 h-full pt-1",
             { 'hidden lg:block': showMobileReadingView, 'block': !showMobileReadingView }
@@ -478,6 +480,46 @@ export default function Home() {
           </section>
         </div>
       </main>
+
+      {isMobile && showReadingView && (
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur"
+          aria-label="Navegacion de capitulos"
+        >
+          <div className="mx-auto grid h-14 max-w-md grid-cols-[56px_1fr_56px] items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-12 w-12"
+              onClick={handlePreviousChapter}
+              disabled={!chapter || chapter <= 1}
+              aria-label="Capitulo anterior"
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </Button>
+            <Button
+              variant="secondary"
+              className="h-12 min-w-0 rounded-full px-3"
+              onClick={() => setChapterSelectorOpen(true)}
+            >
+              <Library className="mr-2 h-4 w-4 flex-shrink-0" />
+              <span className="truncate font-headline">
+                {toTitleCase(book.name)} {chapter}
+              </span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-12 w-12"
+              onClick={handleNextChapter}
+              disabled={!chapter || chapter >= book.chapters}
+              aria-label="Capitulo siguiente"
+            >
+              <ChevronRight className="h-6 w-6" />
+            </Button>
+          </div>
+        </nav>
+      )}
       
       {selectedVerse && (
         <>

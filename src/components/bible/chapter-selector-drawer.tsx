@@ -57,16 +57,17 @@ export function ChapterSelectorDrawer({ book, isOpen, onOpenChange, onChapterSel
         </DrawerHeader>
         <div className="overflow-y-auto flex-grow">
           <ScrollArea className="h-full">
-            <div className="grid grid-cols-1 gap-2 p-4 pt-0 pb-6">
+            <div className="grid grid-cols-3 gap-2 p-4 pt-0 pb-6 md:grid-cols-5">
               {chapters.map((chapter, index) => (
                 <Button
                   key={chapter}
                   ref={el => { chapterRefs.current[index] = el; }}
                   variant={selectedChapter === chapter ? 'default' : 'secondary'}
                   onClick={() => onChapterSelect(chapter)}
-                  className="w-full justify-start text-lg py-3 h-auto font-headline"
+                  className="h-12 w-full justify-center text-lg font-headline"
+                  aria-label={`Capítulo ${chapter}`}
                 >
-                  Capítulo {chapter}
+                  {chapter}
                 </Button>
               ))}
             </div>

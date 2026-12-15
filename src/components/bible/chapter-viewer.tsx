@@ -10,6 +10,8 @@ import { useToast } from "@/hooks/use-toast"
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn, toTitleCase } from '@/lib/utils'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerFooter } from '@/components/ui/drawer';
+import { Button } from '@/components/ui/button';
 
 
 type SelectedVerse = { book: string; chapter: number; verse: number; text: string; version: string; references?: { source: string; target: string }[] };
@@ -342,6 +344,27 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
 
     return (
        <p key={key} className={cn("leading-relaxed", highlightClass)} id={`verse-${chapter}-${verseData.number}`}>
+        {isMobile ? (
+          <span
+            className={cn(
+              "select-none cursor-pointer rounded-md px-1 py-1 transition-colors",
+              isSelected && "bg-primary/12 ring-1 ring-primary/30"
+            )}
+            onClick={() => {
+              setSelectedVerseNumbers(prev => {
+                const next = new Set(prev);
+                if (next.has(verseData.number)) next.delete(verseData.number);
+                else next.add(verseData.number);
+                return next;
+              });
+              setOpenMenuVerse(verseData.number);
+            }}
+          >
+            <strong className="font-bold pr-2 text-primary">{verseData.number}</strong>
+            {verseData.text}
+            {hasReferences && <sup className="font-serif text-primary pl-1">({referenceLetter})</sup>}
+          </span>
+        ) : (
         <DropdownMenu open={openMenuVerse === verseData.number} onOpenChange={(open) => handleMenuOpen(open)}>
           <DropdownMenuTrigger asChild>
             <span 
@@ -412,6 +435,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
       </p>
     )
   }
@@ -419,14 +443,17 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
   return (
     <Card 
       className={cn(
-        "card-material overflow-hidden [perspective:1000px]",
+        "overflow-hidden [perspective:1000px]",
+        isMobile
+          ? "rounded-none border-0 bg-transparent shadow-none min-h-full"
+          : "card-material",
       )}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
       <div ref={contentRef} className={cn("w-full h-full [transform-style:preserve-3d]", animationClass)}>
-        <CardHeader>
+        <CardHeader className={cn(isMobile && "px-5 pb-2 pt-5")}>
           <CardTitle 
              className="font-headline text-3xl md:text-4xl flex items-center gap-2"
           >
@@ -436,7 +463,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
             </span>
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className={cn(isMobile && "px-5 pb-28")}>
           {isLoading ? (
               <div className="space-y-4">
                   <Skeleton className="h-6 w-3/4" />
@@ -446,7 +473,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
                   <Skeleton className="h-6 w-full" />
               </div>
           ) : content.length > 0 ? (
-            <div className="space-y-2 text-readable">
+            <div className={cn("space-y-2 text-readable", isMobile && "leading-[1.7]")}>
               {content.map(renderVerse)}
             </div>
           ) : (
@@ -457,6 +484,84 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
           )}
         </CardContent>
       </div>
+      {isMobile && (
+        <Drawer open={openMenuVerse !== null} onOpenChange={(open) => handleMenuOpen(open)}>
+          <DrawerContent>
+            <DrawerHeader>
+              <DrawerTitle className="text-left">
+                {selectedVerseNumbers.size > 1
+                  ? `${selectedVerseNumbers.size} versiculos seleccionados`
+                  : openMenuVerse
+                    ? `Versiculo ${openMenuVerse}`
+                    : 'Versiculo'}
+              </DrawerTitle>
+            </DrawerHeader>
+            {isHighlightMenuOpen ? (
+              <>
+                <div className="grid grid-cols-5 gap-3 px-4 pb-3">
+                  {HIGHLIGHT_COLORS.map((highlight) => (
+                    <button
+                      key={highlight.color}
+                      type="button"
+                      className="mx-auto h-11 w-11 rounded-full border shadow-sm"
+                      style={{ backgroundColor: highlight.color }}
+                      onClick={() => handleHighlightClick(highlight.color)}
+                      aria-label={`Resaltar en ${highlight.name}`}
+                    />
+                  ))}
+                </div>
+                <DrawerFooter>
+                  <Button variant="secondary" onClick={() => handleHighlightClick(null)}>
+                    Quitar resaltado
+                  </Button>
+                  <Button variant="ghost" onClick={() => setIsHighlightMenuOpen(false)}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Volver
+                  </Button>
+                </DrawerFooter>
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <Button variant="secondary" className="h-12" onClick={copyToClipboard} disabled={selectedVerseNumbers.size === 0}>
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copiar
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="h-12"
+                  onClick={() => openMenuVerse && handleSingleVerseAction(openMenuVerse, onCompareVerse)}
+                  disabled={selectedVerseNumbers.size !== 1}
+                >
+                  <BookOpen className="mr-2 h-4 w-4" />
+                  Comparar
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="h-12"
+                  onClick={() => openMenuVerse && handleSingleVerseAction(openMenuVerse, onConcordance)}
+                  disabled={selectedVerseNumbers.size !== 1 || !((content.find(v => v.type === 'verse' && v.number === openMenuVerse) as (VerseData & { type: 'verse' }) | undefined)?.references?.length)}
+                >
+                  <BookCopy className="mr-2 h-4 w-4" />
+                  Concordancia
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="h-12"
+                  onClick={() => setIsHighlightMenuOpen(true)}
+                  disabled={selectedVerseNumbers.size === 0}
+                >
+                  <Heart className="mr-2 h-4 w-4" />
+                  Resaltar
+                </Button>
+                <Button variant="secondary" className="col-span-2 h-12" onClick={handleShare} disabled={selectedVerseNumbers.size === 0}>
+                  <Share2 className="mr-2 h-4 w-4" />
+                  Compartir
+                </Button>
+              </div>
+            )}
+          </DrawerContent>
+        </Drawer>
+      )}
     </Card>
   );
 });

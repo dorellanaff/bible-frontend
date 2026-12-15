@@ -35,7 +35,7 @@ function BookList({
   onShowHighlights: (book: Book) => void
 }) {
   return (
-    <div className="flex flex-col space-y-2 p-1">
+    <div className="grid grid-cols-2 gap-2 p-1 md:grid-cols-1">
       {books.map((book, index) => {
         const count = highlightCounts[book.name] || 0;
         return (
