@@ -73,6 +73,62 @@ export const getChapterFromDb = async (version: string, book: Book, chapter: num
   return db.get(BIBLE_STORE_NAME, key);
 };
 
+export interface DownloadedSearchResult {
+  book: string;
+  chapter: number;
+  verse: number;
+  text: string;
+  version: string;
+}
+
+export const searchDownloadedVerses = async (
+  version: string,
+  allBooks: Book[],
+  query: string,
+): Promise<DownloadedSearchResult[]> => {
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  if (normalizedQuery.length < 2) return [];
+
+  const db = await getDb();
+  const tx = db.transaction(BIBLE_STORE_NAME, 'readonly');
+  const store = tx.objectStore(BIBLE_STORE_NAME);
+  const keys = await store.getAllKeys();
+  const values = await store.getAll();
+  await tx.done;
+
+  const results: DownloadedSearchResult[] = [];
+  const bookNameByKey = new Map(allBooks.map(book => [getBookKey(book), book.name]));
+
+  keys.forEach((key, index) => {
+    if (typeof key !== 'string') return;
+    const prefix = `${version}-`;
+    if (!key.startsWith(prefix)) return;
+    const match = key.slice(prefix.length).match(/^(.+)-(\d+)$/);
+    if (!match) return;
+    const [, bookKey, chapterText] = match;
+
+    const verseEntries = values[index];
+    if (!Array.isArray(verseEntries)) return;
+
+    verseEntries.forEach((entry: VerseData) => {
+      if (
+        entry.type === 'verse'
+        && entry.text.toLocaleLowerCase().includes(normalizedQuery)
+      ) {
+        results.push({
+          book: bookNameByKey.get(bookKey) || bookKey,
+          chapter: Number(chapterText),
+          verse: entry.number,
+          text: entry.text,
+          version,
+        });
+      }
+    });
+  });
+
+  return results.slice(0, 50);
+};
+
 export const saveChapterToDb = async (version: string, book: Book, chapter: number, data: VerseData[]): Promise<void> => {
   const db = await getDb();
   const key = `${version}-${getBookKey(book)}-${chapter}`;

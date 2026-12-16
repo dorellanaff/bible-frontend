@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { Book, VerseData, BibleVersion } from '@/lib/bible-data'
 import { getBibleVersions, getBibleBooks } from '@/lib/bible-data'
-import { getChapterFromDb, saveChapterToDb, isVersionDownloaded, deleteVersionFromDb, getAllHighlightedVerses, HighlightedVerse, saveHighlightedVerse, removeHighlightedVerse, getHighlightForVerse, getHighlightedVersesForBook } from '@/lib/db';
+import { getChapterFromDb, saveChapterToDb, isVersionDownloaded, deleteVersionFromDb, getAllHighlightedVerses, HighlightedVerse, saveHighlightedVerse, removeHighlightedVerse, getHighlightForVerse, getHighlightedVersesForBook, searchDownloadedVerses, DownloadedSearchResult } from '@/lib/db';
 import { AppHeader } from '@/components/bible/header'
 import { BookSelector } from '@/components/bible/book-selector'
 import { ChapterViewer } from '@/components/bible/chapter-viewer'
@@ -21,6 +21,7 @@ import { InfoDialog } from '@/components/bible/info-dialog';
 import { API_BASE_URL } from '@/lib/api';
 import { ChevronLeft, ChevronRight, Library } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { SearchDialog } from '@/components/bible/search-dialog';
 
 type SelectedVerse = { book: string; chapter: number; verse: number; text: string; version: string; references?: { source: string; target: string }[] };
 
@@ -56,6 +57,11 @@ export default function Home() {
   const [comparisonVersions, setComparisonVersions] = useState<string[]>([]);
 
   const [highlightedVerses, setHighlightedVerses] = useState<HighlightedVerse[]>([]);
+  const [isSearchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<DownloadedSearchResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
 
 
   const { toast } = useToast();
@@ -80,6 +86,36 @@ export default function Home() {
     }
     fetchData();
   }, [fetchHighlightedVerses]);
+
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    if (searchQuery.trim().length < 2) {
+      setSearchResults([]);
+      setHasSearched(false);
+      setIsSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsSearching(true);
+    setHasSearched(true);
+    const timeout = window.setTimeout(async () => {
+      try {
+        const results = await searchDownloadedVerses(version, books, searchQuery);
+        if (!cancelled) setSearchResults(results);
+      } catch (error) {
+        console.error("Failed to search downloaded verses:", error);
+        if (!cancelled) setSearchResults([]);
+      } finally {
+        if (!cancelled) setIsSearching(false);
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+    };
+  }, [isSearchOpen, searchQuery, version, books]);
 
   // Effect to run on client-side mount
   useEffect(() => {
@@ -363,6 +399,25 @@ export default function Home() {
     }
   };
 
+  const handleNavigateToSearchResult = (result: DownloadedSearchResult) => {
+    const targetBook = books.find(
+      b => b.name.toLocaleLowerCase() === result.book.toLocaleLowerCase()
+        || b.name.toLocaleLowerCase().replace(/ /g, '') === result.book.toLocaleLowerCase().replace(/ /g, '')
+    );
+    if (!targetBook) return;
+
+    pendingHighlightScrollRef.current = { chapter: result.chapter, verse: result.verse };
+    setVersion(result.version);
+    setBook(targetBook);
+    setChapter(result.chapter);
+    setSearchOpen(false);
+    setSearchQuery('');
+    setSearchResults([]);
+    if (isMobile) {
+      setMobileView('reading');
+    }
+  };
+
   useEffect(() => {
     if (!isLoading && chapterContent.length > 0 && pendingHighlightScrollRef.current) {
       const target = pendingHighlightScrollRef.current;
@@ -437,6 +492,7 @@ export default function Home() {
         onInfo={handleOpenInfo}
         mobileFeedMode={mobileFeedMode}
         onMobileFeedModeChange={handleMobileFeedModeChange}
+        onSearch={() => setSearchOpen(true)}
       />
       <main className="flex-1 flex overflow-hidden">
         <div className="flex flex-col lg:flex-row gap-8 w-full h-full p-0 sm:p-6 lg:p-8">
@@ -604,6 +660,16 @@ export default function Home() {
             onNavigate={handleNavigateToHighlight}
          />
       )}
+      <SearchDialog
+        isOpen={isSearchOpen}
+        onOpenChange={setSearchOpen}
+        results={searchResults}
+        isSearching={isSearching}
+        hasSearched={hasSearched}
+        query={searchQuery}
+        onQueryChange={setSearchQuery}
+        onNavigate={handleNavigateToSearchResult}
+      />
        <InfoDialog isOpen={isInfoDialogOpen} onOpenChange={setInfoDialogOpen} />
     </div>
   )

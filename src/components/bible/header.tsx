@@ -3,7 +3,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { ChevronsUpDown } from 'lucide-react'
+import { ChevronsUpDown, Search } from 'lucide-react'
 import { VersionSelector, type VersionSelectorProps } from './version-selector'
 import { Button } from '../ui/button'
 import { cn, toTitleCase } from '@/lib/utils'
@@ -26,6 +26,7 @@ interface AppHeaderProps extends Omit<VersionSelectorProps, 'selectedVersion' | 
   onInfo: () => void;
   mobileFeedMode: boolean;
   onMobileFeedModeChange: (enabled: boolean) => void;
+  onSearch: () => void;
 }
 
 export function AppHeader({ 
@@ -39,6 +40,7 @@ export function AppHeader({
   onInfo,
   mobileFeedMode,
   onMobileFeedModeChange,
+  onSearch,
   ...versionProps 
 }: AppHeaderProps) {
   const isMobile = useIsMobile();
@@ -81,6 +83,15 @@ export function AppHeader({
           </div>
 
           <div className="flex-shrink-0 flex justify-end items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full"
+              onClick={onSearch}
+              aria-label="Buscar versículos"
+            >
+              <Search className="h-5 w-5" />
+            </Button>
             <SettingsMenu
               textSize={textSize}
               onTextSizeChange={onTextSizeChange}

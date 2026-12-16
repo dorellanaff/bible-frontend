@@ -339,6 +339,12 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
     setSelectedVerseNumbers(new Set()); // Clear selection after highlighting
     setOpenMenuVerse(null);
     setIsHighlightMenuOpen(false); // Reset to main menu view
+    toast({
+      title: color ? "Versículo resaltado" : "Resaltado eliminado",
+      description: versesToHighlight.length === 1
+        ? `Versículo ${versesToHighlight[0].number} actualizado.`
+        : `${versesToHighlight.length} versículos actualizados.`,
+    });
   }
 
   const onVerseTouchStart = (e: React.TouchEvent, verseNumber: number) => {
@@ -414,7 +420,6 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
         key={key}
         className={cn(
           "leading-relaxed",
-          highlightClass,
           isMobile && mobileFeedMode && "bible-feed-verse flex min-h-[70dvh] items-center snap-start scroll-mt-16 px-1 py-12"
         )}
         id={`verse-${chapter}-${verseData.number}`}
@@ -424,6 +429,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
           <span
             className={cn(
               "select-none cursor-pointer rounded-md px-1 py-1 transition-colors",
+              highlightClass,
               isSelected && "bg-primary/12 ring-1 ring-primary/30"
             )}
             onClick={() => {
@@ -444,7 +450,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
         <DropdownMenu open={openMenuVerse === verseData.number} onOpenChange={(open) => handleMenuOpen(open)}>
           <DropdownMenuTrigger asChild>
             <span 
-              className={cn("cursor-pointer hover:bg-secondary/80 rounded-md p-1 transition-colors", {
+              className={cn("cursor-pointer hover:bg-secondary/80 rounded-md p-1 transition-colors", highlightClass, {
                 'underline decoration-primary decoration-2 underline-offset-4': isSelected,
               }, isMobile && 'select-none')}
               onTouchStart={(e) => onVerseTouchStart(e, verseData.number)}
