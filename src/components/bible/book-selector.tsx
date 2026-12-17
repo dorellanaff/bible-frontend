@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Heart } from 'lucide-react'
+import { Heart, Search, X } from 'lucide-react'
+import { Input } from '@/components/ui/input'
 import { toTitleCase } from '@/lib/utils'
 
 interface BookSelectorProps {
@@ -75,6 +76,7 @@ function BookList({
 
 export function BookSelector({ oldTestamentBooks, newTestamentBooks, selectedBook, onBookSelect, highlightCounts, onShowHighlights }: BookSelectorProps) {
   const [activeTab, setActiveTab] = React.useState('antiguo');
+  const [bookSearch, setBookSearch] = React.useState('');
   const atScrollRef = React.useRef<HTMLDivElement>(null);
   const ntScrollRef = React.useRef<HTMLDivElement>(null);
 
@@ -164,7 +166,29 @@ export function BookSelector({ oldTestamentBooks, newTestamentBooks, selectedBoo
     <div className="h-full flex flex-col">
       <div className="sticky top-0 z-10 bg-background">
         <Card className="card-material flex-shrink-0">
-            <CardContent className="p-2">
+            <CardContent className="space-y-2 p-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={bookSearch}
+                onChange={(event) => setBookSearch(event.target.value)}
+                placeholder="Buscar libro"
+                aria-label="Buscar libro"
+                className="h-11 pl-9 pr-10"
+              />
+              {bookSearch && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-1/2 h-9 w-9 -translate-y-1/2"
+                  onClick={() => setBookSearch('')}
+                  aria-label="Limpiar búsqueda"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="antiguo" className="font-headline text-base">Antiguo</TabsTrigger>
@@ -184,7 +208,9 @@ export function BookSelector({ oldTestamentBooks, newTestamentBooks, selectedBoo
           <TabsContent value="antiguo" className="h-full mt-0">
             <ScrollArea className="h-full p-4" viewportRef={atScrollRef}>
               <BookList 
-                books={oldTestamentBooks} 
+                books={oldTestamentBooks.filter((book) =>
+                  toTitleCase(book.name).toLocaleLowerCase().includes(bookSearch.toLocaleLowerCase())
+                )}
                 selectedBook={selectedBook} 
                 onBookSelect={onBookSelect} 
                 bookRefs={atBookRefs}
@@ -196,7 +222,9 @@ export function BookSelector({ oldTestamentBooks, newTestamentBooks, selectedBoo
           <TabsContent value="nuevo" className="h-full mt-0">
             <ScrollArea className="h-full p-4" viewportRef={ntScrollRef}>
               <BookList 
-                books={newTestamentBooks} 
+                books={newTestamentBooks.filter((book) =>
+                  toTitleCase(book.name).toLocaleLowerCase().includes(bookSearch.toLocaleLowerCase())
+                )}
                 selectedBook={selectedBook} 
                 onBookSelect={onBookSelect} 
                 bookRefs={ntBookRefs}

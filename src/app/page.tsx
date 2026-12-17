@@ -19,7 +19,7 @@ import { LoadingAnimation } from '@/components/bible/loading-animation';
 import { HighlightedVersesDialog } from '@/components/bible/highlighted-verses-dialog';
 import { InfoDialog } from '@/components/bible/info-dialog';
 import { API_BASE_URL } from '@/lib/api';
-import { ChevronLeft, ChevronRight, Library } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Library, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SearchDialog } from '@/components/bible/search-dialog';
 
@@ -385,6 +385,12 @@ export default function Home() {
     setHighlightsOpen(true);
   }
 
+  const handleShowCurrentHighlights = () => {
+    if (book) {
+      handleShowHighlights(book);
+    }
+  }
+
   const handleNavigateToHighlight = (highlight: HighlightedVerse) => {
     const targetBook = books.find(b => b.name === highlight.book);
     if (targetBook) {
@@ -588,7 +594,7 @@ export default function Home() {
           className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur"
           aria-label="Navegacion de capitulos"
         >
-          <div className="mx-auto grid h-14 max-w-md grid-cols-[56px_1fr_56px] items-center gap-2">
+          <div className="mx-auto grid h-14 max-w-md grid-cols-[48px_48px_1fr_48px_48px] items-center gap-1">
             <Button
               variant="ghost"
               size="icon"
@@ -600,6 +606,15 @@ export default function Home() {
               <ChevronLeft className="h-6 w-6" />
             </Button>
             <Button
+              variant="ghost"
+              size="icon"
+              className="h-12 w-12"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Buscar versiculos"
+            >
+              <Search className="h-5 w-5" />
+            </Button>
+            <Button
               variant="secondary"
               className="h-12 min-w-0 rounded-full px-3"
               onClick={() => setChapterSelectorOpen(true)}
@@ -608,6 +623,15 @@ export default function Home() {
               <span className="truncate font-headline">
                 {toTitleCase(book.name)} {chapter}
               </span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-12 w-12"
+              onClick={handleShowCurrentHighlights}
+              aria-label="Ver versiculos resaltados"
+            >
+              <Heart className="h-5 w-5" />
             </Button>
             <Button
               variant="ghost"

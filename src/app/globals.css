@@ -175,9 +175,16 @@ body {
 
 @media (max-width: 1023px) {
   body {
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  input,
+  textarea {
+    font-size: 16px;
   }
 }

@@ -205,7 +205,12 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
         onActiveVerseChange(verse);
         nextVerse.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    } else if (Math.abs(xDist) > Math.abs(yDist) && Math.abs(xDist) > MIN_SWIPE_DISTANCE) {
+    } else if (
+      Math.abs(xDist) > Math.abs(yDist) * 1.5 &&
+      Math.abs(xDist) > 80 &&
+      touchStartPos.current.x > 48 &&
+      touchStartPos.current.x < window.innerWidth - 48
+    ) {
       if (xDist > 0) { // Swipe Left
         if (chapter < book.chapters) {
           setAnimationClass('animate-turn-page-out');
