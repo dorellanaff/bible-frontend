@@ -49,7 +49,7 @@ export function AppHeader({
 
   return (
     <header
-      className="bg-card shadow-md sticky top-0 z-40"
+      className="sticky top-0 z-40 border-b border-border/70 bg-card/90 shadow-sm backdrop-blur-xl"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">

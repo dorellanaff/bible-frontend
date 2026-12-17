@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Search, X } from "lucide-react"
+import { Search, SearchX, X } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -74,7 +74,7 @@ export function SearchDialog({
                 <button
                   key={`${result.version}-${result.book}-${result.chapter}-${result.verse}`}
                   type="button"
-                  className="w-full rounded-xl border bg-card p-3 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-xl border border-border/70 bg-card p-4 text-left shadow-sm transition-[background-color,border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/30 hover:bg-muted/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => onNavigate(result)}
                 >
                   <div className="mb-1 text-sm font-semibold text-primary">
@@ -85,10 +85,16 @@ export function SearchDialog({
               ))}
             </div>
           ) : (
-            <div className="py-12 text-center text-muted-foreground">
-              {hasSearched
-                ? "No se encontraron coincidencias."
-                : "Escribe al menos dos caracteres."}
+            <div className="flex min-h-48 flex-col items-center justify-center px-6 py-10 text-center" role="status">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
+                {hasSearched ? <SearchX className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+              </div>
+              <p className="font-medium text-foreground">
+                {hasSearched ? "No encontramos coincidencias" : "Busca un pasaje"}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {hasSearched ? "Prueba con otra palabra o frase." : "Escribe al menos dos caracteres."}
+              </p>
             </div>
           )}
         </div>

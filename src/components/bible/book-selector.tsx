@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Heart, Search, X } from 'lucide-react'
+import { BookOpen, Heart, Search, SearchX, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { toTitleCase } from '@/lib/utils'
 
@@ -26,15 +26,29 @@ function BookList({
   onBookSelect, 
   bookRefs, 
   highlightCounts,
-  onShowHighlights
+  onShowHighlights,
+  searchQuery,
 }: { 
   books: Book[], 
   selectedBook: Book | null, 
   onBookSelect: (book: Book | null) => void, 
   bookRefs: React.MutableRefObject<(HTMLButtonElement | null)[]>,
   highlightCounts: Record<string, number>,
-  onShowHighlights: (book: Book) => void
+  onShowHighlights: (book: Book) => void,
+  searchQuery: string,
 }) {
+  if (books.length === 0) {
+    return (
+      <div className="flex min-h-48 flex-col items-center justify-center px-6 text-center text-muted-foreground">
+        {searchQuery ? <SearchX className="mb-3 h-8 w-8 opacity-60" /> : <BookOpen className="mb-3 h-8 w-8 opacity-60" />}
+        <p className="font-medium text-foreground">
+          {searchQuery ? 'No encontramos ese libro' : 'No hay libros disponibles'}
+        </p>
+        {searchQuery && <p className="mt-1 text-sm">Prueba con otro nombre.</p>}
+      </div>
+    )
+  }
+
   return (
     <div className="grid grid-cols-2 gap-2 p-1 md:grid-cols-1">
       {books.map((book, index) => {
@@ -45,7 +59,7 @@ function BookList({
               ref={el => { bookRefs.current[index] = el; }}
               variant={selectedBook?.name === book.name ? 'default' : 'secondary'}
               onClick={() => onBookSelect(book)}
-              className="font-headline justify-start text-base py-3 h-auto flex-grow"
+              className="h-auto flex-grow justify-start py-3 font-headline text-base transition-transform hover:translate-x-0.5"
             >
               {toTitleCase(book.name)}
             </Button>
@@ -166,7 +180,7 @@ export function BookSelector({ oldTestamentBooks, newTestamentBooks, selectedBoo
     <div className="h-full flex flex-col">
       <div className="sticky top-0 z-10 bg-background">
         <Card className="card-material flex-shrink-0">
-            <CardContent className="space-y-2 p-2">
+            <CardContent className="space-y-3 p-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -216,6 +230,7 @@ export function BookSelector({ oldTestamentBooks, newTestamentBooks, selectedBoo
                 bookRefs={atBookRefs}
                 highlightCounts={highlightCounts}
                 onShowHighlights={onShowHighlights}
+                searchQuery={bookSearch.trim()}
               />
             </ScrollArea>
           </TabsContent>
@@ -230,6 +245,7 @@ export function BookSelector({ oldTestamentBooks, newTestamentBooks, selectedBoo
                 bookRefs={ntBookRefs}
                 highlightCounts={highlightCounts}
                 onShowHighlights={onShowHighlights}
+                searchQuery={bookSearch.trim()}
               />
             </ScrollArea>
           </TabsContent>

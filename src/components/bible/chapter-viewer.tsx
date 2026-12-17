@@ -2,7 +2,7 @@
 "use client"
 
 import * as React from 'react'
-import { BookOpen, Copy, Share2, BookCopy, Heart, ArrowLeft } from 'lucide-react'
+import { BookOpen, Copy, Share2, BookCopy, Heart, ArrowLeft, RefreshCw, WifiOff } from 'lucide-react'
 import type { Book, VerseData } from '@/lib/bible-data'
 import { HighlightedVerse } from '@/lib/db'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -22,6 +22,8 @@ interface ChapterViewerProps {
   version: string;
   content: VerseData[];
   isLoading: boolean;
+  hasError: boolean;
+  onRetry: () => void;
   onCompareVerse: (verse: SelectedVerse) => void;
   onConcordance: (verse: SelectedVerse) => void;
   onHighlight: (verse: SelectedVerse, color: string | null) => void;
@@ -48,6 +50,8 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
     version, 
     content, 
     isLoading, 
+    hasError,
+    onRetry,
     onCompareVerse, 
     onConcordance,
     onHighlight,
@@ -433,7 +437,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
         {isMobile ? (
           <span
             className={cn(
-              "select-none cursor-pointer rounded-md px-1 py-1 transition-colors",
+              "cursor-pointer select-none rounded-lg px-1 py-1 transition-colors hover:bg-primary/5",
               highlightClass,
               isSelected && "bg-primary/12 ring-1 ring-primary/30"
             )}
@@ -447,7 +451,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
               setOpenMenuVerse(verseData.number);
             }}
           >
-            <strong className="font-bold pr-2 text-primary">{verseData.number}</strong>
+            <strong className="mr-1 inline-flex min-w-6 items-center justify-center rounded-full bg-primary/10 px-1.5 py-0.5 align-middle font-sans text-xs font-semibold tabular-nums text-primary">{verseData.number}</strong>
             {verseData.text}
             {hasReferences && <sup className="font-serif text-primary pl-1">({referenceLetter})</sup>}
           </span>
@@ -455,7 +459,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
         <DropdownMenu open={openMenuVerse === verseData.number} onOpenChange={(open) => handleMenuOpen(open)}>
           <DropdownMenuTrigger asChild>
             <span 
-              className={cn("cursor-pointer hover:bg-secondary/80 rounded-md p-1 transition-colors", highlightClass, {
+              className={cn("cursor-pointer rounded-lg p-1 transition-colors hover:bg-primary/5", highlightClass, {
                 'underline decoration-primary decoration-2 underline-offset-4': isSelected,
               }, isMobile && 'select-none')}
               onTouchStart={(e) => onVerseTouchStart(e, verseData.number)}
@@ -477,7 +481,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
                 setOpenMenuVerse(verseData.number);
               }}
             >
-              <strong className="font-bold pr-2 text-primary">{verseData.number}</strong>
+              <strong className="mr-1 inline-flex min-w-6 items-center justify-center rounded-full bg-primary/10 px-1.5 py-0.5 align-middle font-sans text-xs font-semibold tabular-nums text-primary">{verseData.number}</strong>
               {verseData.text}
               {hasReferences && <sup className="font-serif text-primary pl-1">({referenceLetter})</sup>}
             </span>
@@ -540,17 +544,17 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
       onTouchEnd={handleTouchEnd}
     >
       <div ref={contentRef} className={cn("w-full h-full [transform-style:preserve-3d]", animationClass)}>
-        <CardHeader className={cn(isMobile && "px-5 pb-2 pt-5")}>
+        <CardHeader className={cn("gap-2", isMobile ? "px-5 pb-3 pt-6" : "px-8 pb-4 pt-8")}>
           <CardTitle 
-             className="font-headline text-3xl md:text-4xl flex items-center gap-2"
+             className="flex items-center gap-3 font-headline text-3xl md:text-4xl"
           >
             <span>{toTitleCase(book.name)}</span>
-             <span className="font-headline font-bold text-3xl md:text-4xl p-1 h-auto flex items-center gap-1">
+             <span className="inline-flex h-10 min-w-10 items-center justify-center rounded-xl bg-primary/10 px-2 font-sans text-xl font-semibold tabular-nums text-primary md:h-12 md:min-w-12 md:text-2xl">
                 {chapter}
             </span>
           </CardTitle>
         </CardHeader>
-        <CardContent className={cn(isMobile && "px-5 pb-28")}>
+        <CardContent className={cn(isMobile ? "px-5 pb-28" : "px-8 pb-10")}>
           {isLoading ? (
               <div className="space-y-4">
                   <Skeleton className="h-6 w-3/4" />
@@ -560,13 +564,28 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
                   <Skeleton className="h-6 w-full" />
               </div>
           ) : content.length > 0 ? (
-            <div className={cn("space-y-2 text-readable", isMobile && "leading-[1.7]")}>
+            <div className="space-y-3 text-readable">
               {content.map(renderVerse)}
             </div>
+          ) : hasError ? (
+            <div className="flex min-h-72 flex-col items-center justify-center px-4 py-12 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+                <WifiOff className="h-7 w-7" />
+              </div>
+              <h3 className="text-2xl font-headline font-semibold">No pudimos cargar el capítulo</h3>
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">Revisa tu conexión e inténtalo de nuevo. Si ya lo descargaste, verifica que esta versión esté disponible sin conexión.</p>
+              <Button className="mt-6 rounded-full px-5" onClick={onRetry}>
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Reintentar
+              </Button>
+            </div>
           ) : (
-            <div className="text-center text-muted-foreground py-16">
-              <h3 className="text-2xl font-headline">Contenido no disponible</h3>
-              <p className="mt-2">No se pudo cargar el contenido para este capítulo. Por favor, intente de nuevo.</p>
+            <div className="flex min-h-72 flex-col items-center justify-center px-4 py-12 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
+                <BookOpen className="h-7 w-7" />
+              </div>
+              <h3 className="text-2xl font-headline font-semibold text-foreground">Contenido no disponible</h3>
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">No encontramos texto para este capítulo en la versión seleccionada.</p>
             </div>
           )}
         </CardContent>

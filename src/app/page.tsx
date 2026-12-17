@@ -19,7 +19,7 @@ import { LoadingAnimation } from '@/components/bible/loading-animation';
 import { HighlightedVersesDialog } from '@/components/bible/highlighted-verses-dialog';
 import { InfoDialog } from '@/components/bible/info-dialog';
 import { API_BASE_URL } from '@/lib/api';
-import { ChevronLeft, ChevronRight, Heart, Library, Search } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, Heart, Library, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SearchDialog } from '@/components/bible/search-dialog';
 
@@ -48,6 +48,8 @@ export default function Home() {
   
   const [chapterContent, setChapterContent] = useState<VerseData[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [chapterLoadError, setChapterLoadError] = useState(false);
+  const [chapterRetryCount, setChapterRetryCount] = useState(0);
   
   const [mobileView, setMobileView] = useState<'selection' | 'reading'>('selection');
   const isMobile = useIsMobile();
@@ -194,6 +196,7 @@ export default function Home() {
 
     const fetchChapterContent = async () => {
       setIsLoading(true);
+      setChapterLoadError(false);
       setChapterContent([]);
       
       if (chapterViewerRef.current) {
@@ -237,6 +240,7 @@ export default function Home() {
             title: "Error de Conexión",
             description: "No se pudo cargar el capítulo. Por favor, revisa tu conexión a internet o inténtalo de nuevo más tarde.",
           });
+          setChapterLoadError(true);
           setChapterContent([]);
       } finally {
           if (!isCancelled) {
@@ -252,7 +256,7 @@ export default function Home() {
       controller.abort();
     };
     
-  }, [book, chapter, version, toast]);
+  }, [book, chapter, version, toast, chapterRetryCount]);
 
 
   const handleTextSizeChange = (newSize: number) => {
@@ -478,7 +482,7 @@ export default function Home() {
   }, {} as Record<string, number>);
 
   return (
-    <div className="flex flex-col h-screen bg-background text-foreground">
+    <div className="flex h-dvh flex-col bg-background text-foreground">
       <AppHeader 
         book={book}
         chapter={chapter}
@@ -500,10 +504,10 @@ export default function Home() {
         onMobileFeedModeChange={handleMobileFeedModeChange}
         onSearch={() => setSearchOpen(true)}
       />
-      <main className="flex-1 flex overflow-hidden">
-        <div className="flex flex-col lg:flex-row gap-8 w-full h-full p-0 sm:p-6 lg:p-8">
+      <main className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="flex h-full min-h-0 w-full flex-col gap-4 p-3 sm:gap-5 sm:p-5 lg:flex-row lg:gap-6 lg:p-8">
           <aside className={cn(
-            "w-full lg:w-1/3 xl:w-1/4 h-full pt-1",
+            "h-full min-h-0 w-full pt-1 lg:w-1/3 xl:w-1/4",
             { 'hidden lg:block': showMobileReadingView, 'block': !showMobileReadingView }
           )}>
             <BookSelector
@@ -517,12 +521,12 @@ export default function Home() {
           </aside>
           
           <section className={cn(
-            "w-full lg:w-2/3 xl:w-3/4 flex-grow flex flex-col h-full",
+            "flex h-full min-h-0 min-w-0 w-full flex-grow flex-col lg:w-2/3 xl:w-3/4",
             { 'hidden': showMobileSelectionView, 'block': !showMobileSelectionView }
           )}>
             <div
               className={cn(
-                "w-full h-full overflow-y-auto",
+                "h-full w-full overflow-y-auto overscroll-contain rounded-2xl lg:rounded-2xl",
                 isMobile && mobileFeedMode && "snap-y snap-mandatory scroll-smooth touch-pan-x"
               )}
               ref={chapterViewerRef}
@@ -540,6 +544,8 @@ export default function Home() {
                   version={version}
                   content={chapterContent}
                   isLoading={isLoading}
+                  hasError={chapterLoadError}
+                  onRetry={() => setChapterRetryCount((count) => count + 1)}
                   onCompareVerse={handleCompare}
                   onConcordance={handleConcordance}
                   onHighlight={handleHighlight}
@@ -552,10 +558,14 @@ export default function Home() {
                   onActiveVerseChange={setActiveVerse}
                 />
               ) : (
-                  <Card className="card-material flex items-center justify-center h-full">
-                      <CardContent className="text-center text-muted-foreground p-6">
-                          <h3 className="text-2xl font-headline">Bienvenido a Lamp</h3>
-                          <p className="mt-2">Por favor, selecciona un libro para comenzar a leer.</p>
+                  <Card className="card-material flex h-full items-center justify-center overflow-hidden bg-card">
+                      <CardContent className="relative max-w-lg p-8 text-center sm:p-12">
+                          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                            <BookOpen className="h-7 w-7" />
+                          </div>
+                          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">Tu espacio de lectura</p>
+                          <h3 className="text-3xl font-headline font-semibold sm:text-4xl">Bienvenido a Lamp</h3>
+                          <p className="mx-auto mt-3 max-w-sm leading-relaxed text-muted-foreground">Elige un libro y un capítulo para comenzar. Tu lectura te espera.</p>
                       </CardContent>
                   </Card>
               )}
@@ -566,7 +576,7 @@ export default function Home() {
 
       {isMobile && showReadingView && mobileFeedMode && (
         <aside
-          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-2 z-30 flex w-11 flex-col items-center gap-2 rounded-full border bg-card/95 py-2 backdrop-blur"
+          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-2 z-30 flex w-11 flex-col items-center gap-2 rounded-full border border-border/70 bg-card/95 py-2 shadow-lg backdrop-blur-xl"
           aria-label="Progreso del capítulo"
         >
           <span className="text-[10px] font-bold tabular-nums text-muted-foreground">
@@ -591,7 +601,7 @@ export default function Home() {
 
       {isMobile && showReadingView && (
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-card/95 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_-18px_hsl(var(--foreground)/0.3)] backdrop-blur-xl"
           aria-label="Navegacion de capitulos"
         >
           <div className="mx-auto grid h-14 max-w-md grid-cols-[48px_48px_1fr_48px_48px] items-center gap-1">

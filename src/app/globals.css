@@ -74,32 +74,32 @@ body {
 
 @layer base {
   :root {
-    --background: 30 25% 94%;
+    --background: 36 30% 96%;
     --foreground: 20 14% 4%;
     
-    --card: 30 25% 96%;
+    --card: 40 33% 99%;
     --card-foreground: 20 14% 4%;
     
-    --popover: 30 25% 96%;
+    --popover: 40 33% 99%;
     --popover-foreground: 20 14% 4%;
     
-    --primary: 25 95% 53%;
+    --primary: 25 85% 40%;
     --primary-foreground: 20 14% 98%;
     
-    --secondary: 30 15% 90%;
+    --secondary: 34 23% 91%;
     --secondary-foreground: 20 14% 10%;
     
-    --muted: 30 15% 90%;
-    --muted-foreground: 20 10% 45%;
+    --muted: 34 23% 91%;
+    --muted-foreground: 24 10% 38%;
 
-    --accent: 30 20% 88%;
+    --accent: 32 25% 87%;
     --accent-foreground: 20 14% 10%;
     
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 30 15% 85%;
-    --input: 30 15% 85%;
+    --border: 32 18% 84%;
+    --input: 32 18% 84%;
     --ring: 25 95% 53%;
     
     --chart-1: 12 76% 61%;
@@ -111,33 +111,33 @@ body {
     --radius: 0.5rem;
   }
   .dark {
-    --background: 240 10% 4%;
+    --background: 24 10% 6%;
     --foreground: 210 40% 98%;
 
-    --card: 240 10% 4%;
+    --card: 24 9% 9%;
     --card-foreground: 210 40% 98%;
 
-    --popover: 240 10% 4%;
+    --popover: 24 9% 10%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 347 91% 60%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 34 85% 62%;
+    --primary-foreground: 24 20% 10%;
 
-    --secondary: 240 4% 16%;
+    --secondary: 24 7% 17%;
     --secondary-foreground: 210 40% 98%;
 
-    --muted: 240 4% 16%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 24 7% 17%;
+    --muted-foreground: 30 12% 72%;
 
-    --accent: 240 4% 16%;
+    --accent: 24 8% 20%;
     --accent-foreground: 210 40% 98%;
 
     --destructive: 0 63% 31%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 240 4% 16%;
-    --input: 240 4% 16%;
-    --ring: 347 91% 60%;
+    --border: 24 7% 22%;
+    --input: 24 7% 22%;
+    --ring: 34 85% 62%;
     
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
@@ -153,27 +153,43 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+    min-height: 100dvh;
   }
 
   .text-readable {
     font-family: 'Literata', Georgia, serif;
     font-size: calc(1rem * var(--text-size, 1));
-    line-height: calc(1.75 * var(--text-size, 1));
+    line-height: calc(1.85 * var(--text-size, 1));
     font-optical-sizing: auto;
     font-kerning: normal;
-    letter-spacing: 0.002em;
+    letter-spacing: 0.004em;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.2);
   }
 }
 
 @layer components {
   .card-material {
-    @apply rounded-xl shadow-md transition-shadow duration-300 ease-in-out hover:shadow-lg dark:bg-zinc-900;
+    @apply rounded-2xl border-border/70 shadow-md shadow-stone-900/[0.04] transition-shadow duration-300 ease-in-out hover:shadow-xl dark:bg-zinc-900/90 dark:shadow-black/20;
   }
   .loading-container {
     @apply fixed inset-0 bg-background flex flex-col items-center justify-center z-50;
   }
   .circular-progress {
     @apply w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
