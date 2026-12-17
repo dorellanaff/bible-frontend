@@ -9,7 +9,7 @@
 }
 
 body {
-  font-family: 'Roboto', sans-serif;
+  font-family: 'Inter', sans-serif;
 }
 
 @keyframes turn-page-out {
@@ -156,8 +156,12 @@ body {
   }
 
   .text-readable {
+    font-family: 'Literata', Georgia, serif;
     font-size: calc(1rem * var(--text-size, 1));
     line-height: calc(1.75 * var(--text-size, 1));
+    font-optical-sizing: auto;
+    font-kerning: normal;
+    letter-spacing: 0.002em;
   }
 }
 

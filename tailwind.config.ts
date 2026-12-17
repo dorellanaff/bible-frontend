@@ -17,8 +17,10 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: ['Lora', 'serif'],
-        headline: ['Lora', 'serif'],
+        body: ['Inter', 'sans-serif'],
+        headline: ['Literata', 'serif'],
+        reading: ['Literata', 'serif'],
+        display: ['Playfair Display', 'serif'],
         code: ['monospace'],
       },
       colors: {
