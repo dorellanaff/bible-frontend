@@ -22,10 +22,18 @@ import { API_BASE_URL } from '@/lib/api';
 import { BookOpen, ChevronLeft, ChevronRight, Heart, Library, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SearchDialog } from '@/components/bible/search-dialog';
+import { AccountDialog } from '@/components/auth/account-dialog';
+import { ImportHighlightsDialog } from '@/components/auth/import-highlights-dialog';
+import { SyncNoticeDialog } from '@/components/auth/sync-notice-dialog';
+import { useFirebaseAuth } from '@/hooks/use-firebase-auth';
+import { isFirebaseConfigured, signInWithGoogle, signOutFromFirebase } from '@/lib/firebase-auth';
+import { moveGuestHighlightsToUser } from '@/lib/db';
+import { syncUserHighlights } from '@/lib/highlights-sync';
 
 type SelectedVerse = { book: string; chapter: number; verse: number; text: string; version: string; references?: { source: string; target: string }[] };
 
 export default function Home() {
+  const { user, isReady: isAuthReady } = useFirebaseAuth();
   const [versions, setVersions] = useState<BibleVersion[]>([]);
   const [books, setBooks] = useState<Book[]>([]);
   const [version, setVersion] = useState<string>('')
@@ -59,19 +67,193 @@ export default function Home() {
   const [comparisonVersions, setComparisonVersions] = useState<string[]>([]);
 
   const [highlightedVerses, setHighlightedVerses] = useState<HighlightedVerse[]>([]);
+  const [highlightRevision, setHighlightRevision] = useState(0);
   const [isSearchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<DownloadedSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [isAccountOpen, setAccountOpen] = useState(false);
+  const [isSyncNoticeOpen, setSyncNoticeOpen] = useState(false);
+  const [isImportDialogOpen, setImportDialogOpen] = useState(false);
+  const [guestHighlightCount, setGuestHighlightCount] = useState(0);
+  const [guestHighlightFingerprint, setGuestHighlightFingerprint] = useState('');
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isImportingHighlights, setIsImportingHighlights] = useState(false);
 
 
   const { toast } = useToast();
 
   const fetchHighlightedVerses = useCallback(async () => {
-    const highlights = await getAllHighlightedVerses();
+    const highlights = await getAllHighlightedVerses(user?.uid);
     setHighlightedVerses(highlights);
+    setHighlightRevision((revision) => revision + 1);
+  }, [user?.uid]);
+
+  const syncCurrentUser = useCallback(async (
+    activeUser: NonNullable<typeof user>,
+    notifyOnSuccess = false,
+  ) => {
+    if (!navigator.onLine) {
+      if (notifyOnSuccess) {
+        toast({
+          title: "Sin conexión",
+          description: "Los versículos siguen guardados en este dispositivo y se sincronizarán al volver a conectarte.",
+        });
+      }
+      return;
+    }
+    try {
+      const idToken = await activeUser.getIdToken();
+      const count = await syncUserHighlights(activeUser.uid, idToken);
+      await fetchHighlightedVerses();
+      if (notifyOnSuccess) {
+        toast({
+          title: "Versículos sincronizados",
+          description: `${count} versículos disponibles en tu cuenta.`,
+        });
+      }
+    } catch (error) {
+      console.error("Failed to sync highlighted verses:", error);
+      toast({
+        variant: "destructive",
+        title: "No se pudo completar la sincronización",
+        description: "Tus cambios siguen guardados en este dispositivo y se volverán a intentar más tarde.",
+      });
+    }
+  }, [fetchHighlightedVerses, toast]);
+
+  const syncTimeoutRef = useRef<number | null>(null);
+  const scheduleUserSync = useCallback((activeUser: NonNullable<typeof user>) => {
+    if (syncTimeoutRef.current !== null) {
+      window.clearTimeout(syncTimeoutRef.current);
+    }
+    syncTimeoutRef.current = window.setTimeout(() => {
+      syncTimeoutRef.current = null;
+      void syncCurrentUser(activeUser);
+    }, 350);
+  }, [syncCurrentUser]);
+
+  useEffect(() => () => {
+    if (syncTimeoutRef.current !== null) {
+      window.clearTimeout(syncTimeoutRef.current);
+    }
   }, []);
+
+  const currentUserHighlightsForBook = useCallback(
+    (bookName: string) => getHighlightedVersesForBook(bookName, user?.uid),
+    [user?.uid],
+  );
+
+  useEffect(() => {
+    if (!isAuthReady || !user) return;
+
+    let cancelled = false;
+    const prepareAccount = async () => {
+      const guestHighlights = await getAllHighlightedVerses();
+      if (cancelled) return;
+
+      const decisionKey = `lamp-import-local-highlights:${user.uid}`;
+      const fingerprint = guestHighlights
+        .map((highlight) => `${highlight.id}:${(highlight.updatedAt ?? highlight.createdAt).getTime()}`)
+        .sort()
+        .join('|');
+      if (guestHighlights.length > 0 && localStorage.getItem(decisionKey) !== fingerprint) {
+        setGuestHighlightCount(guestHighlights.length);
+        setGuestHighlightFingerprint(fingerprint);
+        setImportDialogOpen(true);
+        return;
+      }
+
+      await syncCurrentUser(user, true);
+    };
+
+    prepareAccount().catch((error) => {
+      if (cancelled) return;
+      console.error("Failed to prepare account sync:", error);
+      toast({
+        variant: "destructive",
+        title: "No se pudo cargar tu cuenta",
+        description: "Tus versículos locales siguen disponibles. Inténtalo de nuevo más tarde.",
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthReady, user, syncCurrentUser, toast]);
+
+  useEffect(() => {
+    if (!isAuthReady || !user) return;
+    const handleOnline = () => {
+      void syncCurrentUser(user);
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [isAuthReady, user, syncCurrentUser]);
+
+  const handleGoogleSignIn = async () => {
+    setIsSigningIn(true);
+    try {
+      await signInWithGoogle();
+      setAccountOpen(false);
+    } catch (error) {
+      console.error("Google sign-in failed:", error);
+      toast({
+        variant: "destructive",
+        title: "No se pudo iniciar sesión",
+        description: "Inténtalo de nuevo o revisa la configuración de Firebase.",
+      });
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      if (syncTimeoutRef.current !== null) {
+        window.clearTimeout(syncTimeoutRef.current);
+        syncTimeoutRef.current = null;
+      }
+      await signOutFromFirebase();
+      setAccountOpen(false);
+    } catch (error) {
+      console.error("Sign-out failed:", error);
+      toast({
+        variant: "destructive",
+        title: "No se pudo cerrar sesión",
+        description: "Inténtalo de nuevo.",
+      });
+    }
+  };
+
+  const handleImportGuestHighlights = async () => {
+    if (!user) return;
+    setIsImportingHighlights(true);
+    try {
+      await moveGuestHighlightsToUser(user.uid);
+      localStorage.setItem(`lamp-import-local-highlights:${user.uid}`, 'true');
+      setImportDialogOpen(false);
+      await syncCurrentUser(user, true);
+    } catch (error) {
+      console.error("Failed to import local highlights:", error);
+      toast({
+        variant: "destructive",
+        title: "No se pudieron importar los versículos",
+        description: "Siguen guardados en este navegador. Puedes volver a intentarlo.",
+      });
+    } finally {
+      setIsImportingHighlights(false);
+    }
+  };
+
+  const handleKeepGuestHighlightsLocal = () => {
+    if (user) {
+      localStorage.setItem(`lamp-import-local-highlights:${user.uid}`, guestHighlightFingerprint);
+      void syncCurrentUser(user);
+    }
+    setImportDialogOpen(false);
+  };
 
   useEffect(() => {
     async function fetchData() {
@@ -377,11 +559,18 @@ export default function Home() {
   const handleHighlight = async (verseInfo: SelectedVerse, color: string | null) => {
     const { book, chapter, verse, text, version, references } = verseInfo;
     if (color) {
-      await saveHighlightedVerse({ book, chapter, verse, text, color, version, references });
+      await saveHighlightedVerse({ book, chapter, verse, text, color, version, references }, user?.uid);
     } else {
-      await removeHighlightedVerse(version, book, chapter, verse);
+      await removeHighlightedVerse(version, book, chapter, verse, user?.uid);
     }
-    fetchHighlightedVerses(); // Refresh highlights
+    await fetchHighlightedVerses();
+
+    if (user) {
+      scheduleUserSync(user);
+    } else if (color && !localStorage.getItem('lamp-sync-notice-shown')) {
+      localStorage.setItem('lamp-sync-notice-shown', 'true');
+      setSyncNoticeOpen(true);
+    }
   };
 
   const handleShowHighlights = (selectedBook: Book) => {
@@ -463,7 +652,7 @@ export default function Home() {
   }
 
 
-  if (!isClient || !isStateRestored) {
+  if (!isClient || !isStateRestored || !isAuthReady) {
     return <LoadingAnimation />;
   }
 
@@ -503,6 +692,8 @@ export default function Home() {
         mobileFeedMode={mobileFeedMode}
         onMobileFeedModeChange={handleMobileFeedModeChange}
         onSearch={() => setSearchOpen(true)}
+        hasAccount={Boolean(user)}
+        onAccountClick={() => setAccountOpen(true)}
       />
       <main className="flex min-h-0 flex-1 overflow-hidden">
         <div className="flex h-full min-h-0 w-full flex-col gap-4 p-3 sm:gap-5 sm:p-5 lg:flex-row lg:gap-6 lg:p-8">
@@ -546,6 +737,8 @@ export default function Home() {
                   isLoading={isLoading}
                   hasError={chapterLoadError}
                   onRetry={() => setChapterRetryCount((count) => count + 1)}
+                  highlightOwnerId={user?.uid}
+                  highlightRevision={highlightRevision}
                   onCompareVerse={handleCompare}
                   onConcordance={handleConcordance}
                   onHighlight={handleHighlight}
@@ -690,7 +883,7 @@ export default function Home() {
             isOpen={isHighlightsOpen}
             onOpenChange={setHighlightsOpen}
             book={bookForHighlights}
-            getHighlightedVersesForBook={getHighlightedVersesForBook}
+            getHighlightedVersesForBook={currentUserHighlightsForBook}
             onNavigate={handleNavigateToHighlight}
          />
       )}
@@ -703,6 +896,30 @@ export default function Home() {
         query={searchQuery}
         onQueryChange={setSearchQuery}
         onNavigate={handleNavigateToSearchResult}
+      />
+      <AccountDialog
+        isOpen={isAccountOpen}
+        onOpenChange={setAccountOpen}
+        user={user}
+        isConfigured={isFirebaseConfigured()}
+        isSigningIn={isSigningIn}
+        onGoogleSignIn={handleGoogleSignIn}
+        onSignOut={handleSignOut}
+      />
+      <SyncNoticeDialog
+        isOpen={isSyncNoticeOpen}
+        onOpenChange={setSyncNoticeOpen}
+        onSignIn={() => {
+          setSyncNoticeOpen(false);
+          setAccountOpen(true);
+        }}
+      />
+      <ImportHighlightsDialog
+        isOpen={isImportDialogOpen}
+        count={guestHighlightCount}
+        isImporting={isImportingHighlights}
+        onImport={handleImportGuestHighlights}
+        onKeepLocal={handleKeepGuestHighlightsLocal}
       />
        <InfoDialog isOpen={isInfoDialogOpen} onOpenChange={setInfoDialogOpen} />
     </div>

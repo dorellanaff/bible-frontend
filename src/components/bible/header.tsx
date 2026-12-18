@@ -3,7 +3,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { ChevronsUpDown, Search } from 'lucide-react'
+import { ChevronsUpDown, Search, UserRound } from 'lucide-react'
 import { VersionSelector, type VersionSelectorProps } from './version-selector'
 import { Button } from '../ui/button'
 import { cn, toTitleCase } from '@/lib/utils'
@@ -27,6 +27,8 @@ interface AppHeaderProps extends Omit<VersionSelectorProps, 'selectedVersion' | 
   mobileFeedMode: boolean;
   onMobileFeedModeChange: (enabled: boolean) => void;
   onSearch: () => void;
+  hasAccount: boolean;
+  onAccountClick: () => void;
 }
 
 export function AppHeader({ 
@@ -41,6 +43,8 @@ export function AppHeader({
   mobileFeedMode,
   onMobileFeedModeChange,
   onSearch,
+  hasAccount,
+  onAccountClick,
   ...versionProps 
 }: AppHeaderProps) {
   const isMobile = useIsMobile();
@@ -86,6 +90,16 @@ export function AppHeader({
           </div>
 
           <div className="flex-shrink-0 flex justify-end items-center gap-2">
+            <Button
+              variant={hasAccount ? "secondary" : "outline"}
+              size="sm"
+              className="h-10 w-10 rounded-full px-0 sm:w-auto sm:px-3"
+              onClick={onAccountClick}
+              aria-label={hasAccount ? "Ver cuenta" : "Iniciar sesión"}
+            >
+              <UserRound className="h-4 w-4" />
+              <span className="hidden sm:inline">{hasAccount ? "Cuenta" : "Entrar"}</span>
+            </Button>
             <Button
               variant="ghost"
               size="icon"
