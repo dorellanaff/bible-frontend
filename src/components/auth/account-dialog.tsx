@@ -69,7 +69,9 @@ export function AccountDialog({
               {isSigningIn ? 'Conectando…' : 'Continuar con Google'}
             </Button>
             <Button variant="outline" className="h-12 w-full" disabled>
-              Apple estará disponible cuando se configure Apple Developer
+              <span className="min-w-0 whitespace-normal px-2 text-center leading-tight">
+                Apple estará disponible cuando se configure Apple Developer
+              </span>
             </Button>
             {!isConfigured && (
               <p className="rounded-lg bg-muted p-3 text-sm leading-relaxed text-muted-foreground">

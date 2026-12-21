@@ -401,9 +401,16 @@ export default function Home() {
 
         const bookName = book.name.toLowerCase().replace(/ /g, '');
         const apiVersion = version;
-        const response = await fetch(`${API_BASE_URL}/api/bible/${bookName}/${chapter}?version=${apiVersion}`, {
-          signal: controller.signal,
-        });
+        const chapterUrl = `${API_BASE_URL}/api/bible/${bookName}/${chapter}?version=${apiVersion}`;
+        let response: Response;
+        try {
+          response = await fetch(chapterUrl, { signal: controller.signal });
+        } catch (error) {
+          if (isCancelled || !(error instanceof TypeError)) throw error;
+          await new Promise((resolve) => window.setTimeout(resolve, 750));
+          if (isCancelled) return;
+          response = await fetch(chapterUrl, { signal: controller.signal });
+        }
         
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);

@@ -4,11 +4,13 @@ import {
   getApp,
   getApps,
   initializeApp,
+  FirebaseError,
 } from 'firebase/app'
 import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type Auth,
 } from 'firebase/auth'
@@ -35,9 +37,20 @@ export const getFirebaseAuth = (): Auth => {
 }
 
 export const signInWithGoogle = async () => {
+  const auth = getFirebaseAuth()
   const provider = new GoogleAuthProvider()
   provider.setCustomParameters({ prompt: 'select_account' })
-  return signInWithPopup(getFirebaseAuth(), provider)
+
+  try {
+    return await signInWithPopup(auth, provider)
+  } catch (error) {
+    if (error instanceof FirebaseError && error.code === 'auth/popup-blocked') {
+      await signInWithRedirect(auth, provider)
+      return
+    }
+
+    throw error
+  }
 }
 
 export const signOutFromFirebase = () => signOut(getFirebaseAuth())
