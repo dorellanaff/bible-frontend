@@ -387,11 +387,16 @@ export default function Home() {
       document.documentElement.style.setProperty('--scroll-progress', '0%');
       
       try {
-        const dbContent = await getChapterFromDb(version, book, chapter);
-        if (isCancelled) return;
-        if (dbContent) {
-          setChapterContent(dbContent);
-          return;
+        try {
+          const dbContent = await getChapterFromDb(version, book, chapter);
+          if (isCancelled) return;
+          if (dbContent) {
+            setChapterContent(dbContent);
+            return;
+          }
+        } catch (cacheError) {
+          if (isCancelled) return;
+          console.warn("Could not read the local chapter cache; trying the API:", cacheError);
         }
 
         const bookName = book.name.toLowerCase().replace(/ /g, '');
@@ -401,7 +406,7 @@ export default function Home() {
         });
         
         if (!response.ok) {
-          throw new Error('Network response was not ok');
+          throw new Error(`HTTP ${response.status}`);
         }
         
         const data = await response.json();
@@ -409,18 +414,28 @@ export default function Home() {
         const content = data.chapter?.[0]?.data || [];
         setChapterContent(content);
 
-        const versionIsMarkedForDownload = await isVersionDownloaded(version);
-        if (!isCancelled && versionIsMarkedForDownload) {
-          await saveChapterToDb(version, book, chapter, content);
+        try {
+          const versionIsMarkedForDownload = await isVersionDownloaded(version);
+          if (!isCancelled && versionIsMarkedForDownload) {
+            await saveChapterToDb(version, book, chapter, content);
+          }
+        } catch (cacheError) {
+          console.warn("Could not save the chapter to local storage:", cacheError);
         }
 
       } catch (error) {
           if (isCancelled || (error as Error).name === 'AbortError') return;
           console.error("Failed to fetch chapter content:", error);
+          const isRateLimited = error instanceof Error && error.message === 'HTTP 429';
+          const hasHttpStatus = error instanceof Error && error.message.startsWith('HTTP ');
           toast({
             variant: "destructive",
-            title: "Error de Conexión",
-            description: "No se pudo cargar el capítulo. Por favor, revisa tu conexión a internet o inténtalo de nuevo más tarde.",
+            title: isRateLimited ? "Demasiadas solicitudes" : "Error de Conexión",
+            description: isRateLimited
+              ? "El servidor recibió demasiadas solicitudes. Espera un minuto e inténtalo de nuevo."
+              : hasHttpStatus
+                ? `El servidor respondió con un error (${error.message.slice(5)}). Inténtalo de nuevo más tarde.`
+                : "No se pudo cargar el capítulo. Por favor, revisa tu conexión a internet o inténtalo de nuevo más tarde.",
           });
           setChapterLoadError(true);
           setChapterContent([]);
