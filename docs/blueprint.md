@@ -1,20 +1,47 @@
-# **App Name**: Biblia Viva (ANGULAR)
+# Lamp
 
-## Core Features:
+Spanish-language Bible reader, installable as a PWA ("Salmos 119:105").
 
-- Header Component: Displays a centered title (Biblia Viva) with a light beige background and an elegant font. Provides a clean and responsive design.
-- Version Selector: A dropdown menu that allows users to select different Bible versions (e.g., RVR1960, NVI, LBLA) with a clean style, rounded borders, and generous spacing.
-- Book Selector: Visually separates the books of the Bible into Old and New Testaments. Uses soft card-like buttons to select books.
-- Chapter Viewer: Displays the verses of the selected chapter clearly, with appropriate line spacing and verse numbers in bold. Design should be responsive, stacking components vertically on mobile devices.
-- Text Size Adjustment: Adds a button or slider to allow users to adjust the text size for better readability. Stores the user’s text-size choice using browser local storage, so the next time the app is opened, the setting will be preserved.
-- Verse Context Menu: Selects a verse with one tap and have options popup, such as concordance, save verse, choose color, or compare versions. Opens comparison in a popup or overlay.
+## Stack
 
-## Style Guidelines:
+- Next.js 15, React 18, TypeScript
+- Tailwind CSS (`tailwind.config.ts`), shadcn/Radix components, lucide icons
+- IndexedDB (`idb`) for local data, `next-pwa` for the service worker
+- Firebase Authentication (Google sign-in), see `AUTH_SETUP.md`
+- Bible data and highlight sync from the backend set in `src/lib/api.ts`
 
-- Primary color: Light beige (#F5F5DC) to give a soft, neutral base. Use for large areas such as backgrounds.
-- Accent color: Light brown (#A68B64), approximately 30 degrees 'left' on the color wheel from light beige; use for interactive elements.
-- Background color: Cream (#FAF9F6), a desaturated, brighter tint of the primary, provides contrast without starkness.
-- Body and headline font: 'Alegreya', a serif font providing elegance and readability; useful for both headlines and body text.
-- Use simple, elegant icons to represent different Bible versions and sections, ensuring they are accessible and easily recognizable.
-- Use a responsive layout that adapts to different screen sizes, stacking components vertically on mobile devices and using a column-based layout on larger screens.
-- Subtle transitions and animations for user interactions, such as verse selection or version changes, to enhance the user experience.
+## Features
+
+- **Books and chapters:** Old and New Testament tabs, book name filter, chapter drawer.
+- **Reader:** numbered verses, section headings, reference letters, reading progress bar. Horizontal swipe changes chapter.
+- **Feed mode (mobile, optional):** one verse per screen.
+- **Verse actions:** copy, compare versions, concordance, highlight in five colors, share.
+- **Search:** searches the chapters of the current version that are stored on the device.
+- **Offline:** marking a version as downloaded stores the current chapter and each chapter read afterwards. It does not fetch the whole version. `/offline` is the fallback page.
+- **Accounts:** highlights work without signing in. Signing in syncs them across devices.
+- **Settings:** text size (80% to 150%), feed mode, light, dark or system theme, data refresh.
+
+## Layout
+
+- Mobile: book selection and reading are separate views, with a bottom bar for chapter navigation.
+- Large screens: book list on the left, reader on the right.
+
+## Style
+
+Source of truth: `tailwind.config.ts` and `src/app/globals.css`.
+
+| Use | Font | Tailwind class |
+| --- | --- | --- |
+| Interface | Inter | `font-body` |
+| Titles | Literata | `font-headline` |
+| Verse text | Literata | `text-readable` (CSS class) |
+| Loading screen | Playfair Display | `font-display` |
+
+| Token (HSL) | Light | Dark |
+| --- | --- | --- |
+| `--background` | `36 30% 96%` | `24 10% 6%` |
+| `--foreground` | `20 14% 4%` | `210 40% 98%` |
+| `--card` | `40 33% 99%` | `24 9% 9%` |
+| `--primary` | `25 85% 40%` | `34 85% 62%` |
+| `--muted-foreground` | `24 10% 38%` | `30 12% 72%` |
+| `--border` | `32 18% 84%` | `24 7% 22%` |

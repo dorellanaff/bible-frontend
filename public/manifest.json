@@ -1,6 +1,6 @@
 {
-  "name": "Biblia",
-  "short_name": "Biblia",
+  "name": "Lamp",
+  "short_name": "Lamp",
   "description": "An elegant and modern Bible reader.",
   "start_url": "/",
   "display": "standalone",
