@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/components/theme-provider';
+import { SwRegister } from '@/components/sw-register';
 
 const APP_NAME = "Lamp";
 const APP_DEFAULT_TITLE = "Lamp";
@@ -51,6 +52,7 @@ export default function RootLayout({
         >
           {children}
           <Toaster />
+          <SwRegister />
         </ThemeProvider>
       </body>
     </html>

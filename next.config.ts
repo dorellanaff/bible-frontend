@@ -4,8 +4,13 @@ import withPWA from 'next-pwa';
 
 const pwaConfig = withPWA({
   dest: 'public',
-  register: true,
-  skipWaiting: true,
+  register: false,
+  skipWaiting: false,
+  buildExcludes: [/app-build-manifest\.json$/],
+  additionalManifestEntries: [
+    { url: '/', revision: Date.now().toString() },
+    { url: '/manifest.json', revision: Date.now().toString() },
+  ],
   disable: process.env.NODE_ENV === 'development',
   runtimeCaching: [
     // Cache assets from the public folder
