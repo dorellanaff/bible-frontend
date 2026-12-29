@@ -26,8 +26,10 @@ interface ChapterViewerProps {
   onRetry: () => void;
   onCompareVerse: (verse: SelectedVerse) => void;
   onConcordance: (verse: SelectedVerse) => void;
-  onHighlight: (verse: SelectedVerse, color: string | null) => void;
-  getHighlightForVerse: (version: string, book: string, chapter: number, verse: number) => Promise<HighlightedVerse | undefined>;
+  onHighlight: (verse: SelectedVerse, color: string | null) => void | Promise<void>;
+  highlightOwnerId?: string;
+  highlightRevision?: number;
+  getHighlightForVerse: (version: string, book: string, chapter: number, verse: number, ownerId?: string) => Promise<HighlightedVerse | undefined>;
   onNextChapter: () => void;
   onPreviousChapter: () => void;
   isMobile: boolean;
@@ -55,6 +57,8 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
     onCompareVerse, 
     onConcordance,
     onHighlight,
+    highlightOwnerId,
+    highlightRevision,
     getHighlightForVerse, 
     onNextChapter, 
     onPreviousChapter,
@@ -104,7 +108,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
         }
         const verseEntries = content.filter(v => v.type === 'verse');
         const highlights = await Promise.all(
-          verseEntries.map(v => getHighlightForVerse(version, book.name, chapter, v.number))
+          verseEntries.map(v => getHighlightForVerse(version, book.name, chapter, v.number, highlightOwnerId))
         );
         if (cancelled) return;
         const newMap: Record<string, HighlightedVerse | undefined> = {};
@@ -117,7 +121,7 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
     return () => {
       cancelled = true;
     };
-  }, [content, version, book.name, chapter, getHighlightForVerse]);
+  }, [content, version, book.name, chapter, getHighlightForVerse, highlightOwnerId, highlightRevision]);
 
   // Reset verse selection when chapter changes
   React.useEffect(() => {
@@ -338,10 +342,24 @@ export const ChapterViewer = React.forwardRef<HTMLDivElement, ChapterViewerProps
 
     versesToHighlight.forEach(verseData => {
         const verseInfo = { book: book.name, chapter, verse: verseData.number, text: verseData.text, version, references: verseData.references };
-        onHighlight(verseInfo, color);
+        void Promise.resolve(onHighlight(verseInfo, color)).catch((error) => {
+          console.error('Failed to update highlighted verses:', error);
+          toast({
+            variant: 'destructive',
+            title: 'No se pudo guardar el resaltado',
+            description: 'Inténtalo de nuevo.',
+          });
+        });
         setHighlightedVersesMap(prev => ({
             ...prev,
-            [`${chapter}-${verseData.number}`]: color ? { ...verseInfo, color, id: '', createdAt: new Date() } : undefined
+            [`${chapter}-${verseData.number}`]: color ? {
+              ...verseInfo,
+              color,
+              id: '',
+              ownerId: highlightOwnerId ?? '',
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            } : undefined
         }));
     });
     
